@@ -76,17 +76,51 @@
 // dgam1/dt = M12*sin(gam1) / m12
 // s12'' = M12*sin(gam1)^2 / m12
 // g'(t) =  (cos(gam1)^2 + M12*s12/m12 * sin(gam1)^2)
+// Correction = -g(t)/g'(t)
+//            = s12 * cos(gam1) / (cos(gam1)^2 + M12*s12/m12 * sin(gam1)^2)
+//            = m12 * cos(gam1) / (cos(gam1)^2*m12/s12 + M12 * sin(gam1)^2)
+// gives Eq (23) in App II of intersection paper.
+// close to convergence, set gam1 = +/- pi/2 in denominator
+// Correction = m12/M12 * cos(gam1)
 
 // Planar limit (m12 = s12, M12 = M21 = 1):
 // g(t) = -v1 . (r2-r1)
 // g'(t) = 1 = const
+
+// Rhumb line adjustment v2 = 0, v1 = 1, line 1 is a rhumb line
+
+// dgam1/dt = M12*sin(gam1) / m12 + tan(phi1)*sin(alpha1) / nu1
+// where nu1 = a / sqrt(1 - e^2*sin(phi1)^2)
+// Correction = -g(t)/g'(t)
+//            = s12 * cos(gam1) / (cos(gam1)^2 + sin(gam1)*s12 *
+//                 (M12*sin(gam1) / m12 + tan(phi1)*sin(alpha1) / nu1))
+// close to convergence, set gam1 = +/- pi/2 in denominator
+// Correction = s12 * cos(gam1) /
+//                (s12 * (M12*sin(gam1) / m12 + tan(phi1)*sin(alpha1) / nu1))
+
+// Second term in dgam1/dt is equal to dalpha1/dt for a geodesic because
+// dalpha1/dt = 0 for a rhumb line
+
+// Confirm formula for dalpha1/dt by checking the Clairaut constant:
+// rho : a*(1-e2)/(1-e2*sin(phi)^2)^(3/2);
+// nu : a/sqrt(1-e2*sin(phi)^2);
+// R : nu*cos(phi);
+// C : R*sin(alpha);
+// phip : cos(alpha)/rho;
+// alphap : tan(phi)*sin(alpha)/nu;
+// C:subst([phi=phif(s),alpha=alphaf(s)],C);
+// gradef(phif(s),phip);
+// gradef(alphaf(s),alphap);
+// ratsimp(trigreduce(subst([phif(s)=phi,alphaf(s)=alpha],diff(C,s))));
+// -> 0
 
 #include <iostream>
 #include <iomanip>
 #include <cmath>
 
 #include <GeographicLib/Geodesic.hpp>
-#include <GeographicLib/GeodesicExact.hpp>
+#include <GeographicLib/GeodesicLine.hpp>
+#include <GeographicLib/Rhumb.hpp>
 #include <GeographicLib/Utility.hpp>
 
 using namespace std;
@@ -96,50 +130,104 @@ int main() {
   try {
     typedef Math::real real;
     Utility::set_digits();
-    const Geodesic/*Exact*/ geod = Geodesic/*Exact*/(Constants::WGS84_a(),
-                                                     Constants::WGS84_f());
+    bool exact = GEOGRAPHICLIB_PRECISION > 3, rhumbp = false;
+    real a = Constants::WGS84_a(), f = Constants::WGS84_f(),
+      e2 = f * (2 - f);
+    const Geodesic geod = Geodesic(a, f, exact);
+    const Rhumb rhumb = Rhumb(a, f, exact);
     real lat1, lon1, azi1, v1;
     real lat2, lon2, azi2, v2;
     real t0;
     cout << setprecision(7);
-    while (cin
-           >> lat1 >> lon1 >> azi1 >> v1
-           >> lat2 >> lon2 >> azi2 >> v2
-           >> t0) {
-      real t = t0;
-      for (int i = 0; i < 10; ++i) {
-        // Compute positions at time t
-        real lat1a, lon1a, azi1a;
-        real lat2a, lon2a, azi2a;
-        geod.Direct(lat1, lon1, azi1, t*v1, lat1a, lon1a, azi1a);
-        geod.Direct(lat2, lon2, azi2, t*v2, lat2a, lon2a, azi2a);
-        // Compute distance at time t
-        real s12, azi1c, azi2c, m12, M12, M21;
-        geod.Inverse(lat1a, lon1a, lat2a, lon2a,
-                  s12, azi1c, azi2c, m12, M12, M21);
-        real
-          r12 = s12 / m12,
-          gam1 = (azi1c - azi1a) * Math::degree(),
-          gam2 = (azi2c - azi2a) * Math::degree(),
-          x1 = v1 * cos(gam1), y1 = v1 * sin(gam1),
-          x2 = v2 * cos(gam2), y2 = v2 * sin(gam2);
-        // Find g = 0 using Newton's method where
-        // g = d( (1/2)*s12^2 ) / dt = s12 * d(s12)/dt
-        real g = s12 * (x2 - x1);
-        real dg =             // dg = dg/dt
-          (Math::sq(x1) + M12 * r12 * Math::sq(y1)) +
-          (Math::sq(x2) + M21 * r12 * Math::sq(y2)) -
-          2 * (x1 * x2 + r12 * y1 * y2);
-        cout << i << " "
-             << fixed << setprecision(12) << t << " " << s12 << " "
-             << defaultfloat << setprecision(6) << g << " "
-             << fixed << setprecision(20)
-             << lat1a << " " << lon1a << " "
-             << fixed << setprecision(6)
-             << lat2a << " " << lon2a << "\n";
-        t -= g/dg;              // Newton iteration
+    if (false)
+      // Closest approach problem
+      while (cin
+             >> lat1 >> lon1 >> azi1 >> v1
+             >> lat2 >> lon2 >> azi2 >> v2
+             >> t0) {
+        real t = t0;
+        for (int i = 0; i < 10; ++i) {
+          // Compute positions at time t
+          real lat1a, lon1a, azi1a;
+          real lat2a, lon2a, azi2a;
+          geod.Direct(lat1, lon1, azi1, t*v1, lat1a, lon1a, azi1a);
+          geod.Direct(lat2, lon2, azi2, t*v2, lat2a, lon2a, azi2a);
+          // Compute distance at time t
+          real s12, azi1c, azi2c, m12, M12, M21;
+          geod.Inverse(lat1a, lon1a, lat2a, lon2a,
+                       s12, azi1c, azi2c, m12, M12, M21);
+          real
+            r12 = s12 / m12,
+            gam1 = (azi1c - azi1a) * Math::degree(),
+            gam2 = (azi2c - azi2a) * Math::degree(),
+            x1 = v1 * cos(gam1), y1 = v1 * sin(gam1),
+            x2 = v2 * cos(gam2), y2 = v2 * sin(gam2);
+          // Find g = 0 using Newton's method where
+          // g = d( (1/2)*s12^2 ) / dt = s12 * d(s12)/dt
+          real g = s12 * (x2 - x1);
+          real dg =             // dg = dg/dt
+            (Math::sq(x1) + M12 * r12 * Math::sq(y1)) +
+            (Math::sq(x2) + M21 * r12 * Math::sq(y2)) -
+            2 * (x1 * x2 + r12 * y1 * y2);
+          cout << i << " "
+               << fixed << setprecision(12) << t << " " << s12 << " "
+               << defaultfloat << setprecision(6) << g << " "
+               << fixed << setprecision(20)
+               << lat1a << " " << lon1a << " "
+               << fixed << setprecision(6)
+               << lat2a << " " << lon2a << "\n";
+          t -= g/dg;              // Newton iteration
+        }
       }
-    }
+    else
+      // The simple interception case v1 = 1, v2 = 0; examples (1024 bit prec)
+      // closest point on geodesic
+      // echo 0 40 0 45 40 90 3e6 | ./develop/ClosestApproach
+      // -> 9 7256279.437061 1241909.846220 -1.06183e-302 49.654256 97.950609
+      // closest point on rhumb line
+      // echo 1 40 0 45 40 90 3e6 | ./develop/ClosestApproach
+      // -> 9 4859531.239020 3881283.192407 1.54997e-301 70.867240 58.194116
+      while (cin >> rhumbp
+             >> lat1 >> lon1 >> azi1
+             >> lat2 >> lon2 >> t0) {
+        GeodesicLine gl = geod.Line(lat1, lon1, azi1, Geodesic::STANDARD |
+                                    Geodesic::DISTANCE_IN);
+        RhumbLine rl = rhumb.Line(lat1, lon1, azi1);
+        real s = t0;
+        for (int i = 0; i < 10; ++i) {
+          // Compute positions at distance s
+          real lat1a, lon1a, azi1a;
+          if (!rhumbp) {
+            gl.Position(s, lat1a, lon1a, azi1a);
+          } else {
+            rl.Position(s, lat1a, lon1a);
+            azi1a = azi1;
+          }
+          // Compute distance at distance s
+          real s12, azi1c, azi2c, m12, M12, M21;
+          geod.Inverse(lat1a, lon1a, lat2, lon2,
+                       s12, azi1c, azi2c, m12, M12, M21);
+          real gam1 = azi1c - azi1a, sgam1, cgam1;
+          Math::sincosd(gam1, sgam1, cgam1);
+          // Find g = 0 using Newton's method where
+          // g = d( (1/2)*s12^2 ) / dt = s12 * d(s12)/dt
+          real g = -s12 * cgam1;
+          // Close to convergence we can substitute
+          //   cgam1 = 0; sgam1 = 1;
+          // This is still quadratically convergent; but it increases the
+          // number of iterations required to attain a given level of accuracy.
+          real dg =             // dg = dg/dt
+            Math::sq(cgam1) + s12*sgam1 *
+            (M12/m12 * sgam1 + (!rhumbp ? 0 :
+                                Math::tand(lat1a) * Math::sind(azi1) /
+                                (a/sqrt(1 - e2*Math::sq(Math::sind(lat1a))))));
+          cout << i << " "
+               << fixed << setprecision(6) << s << " " << s12 << " "
+               << defaultfloat << g << " "
+               << fixed << lat1a << " " << lon1a << "\n";
+          s -= g/dg;              // Newton iteration
+        }
+      }
   }
   catch (const exception& e) {
     cerr << "Caught exception: " << e.what() << "\n";
