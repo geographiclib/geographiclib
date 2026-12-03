@@ -291,9 +291,9 @@ namespace GeographicLib {
     //   Add three arg hypot to special functions
     //   https://github.com/boostorg/math/pull/1318
     // which will be included in 1.91
-    return hypot(hypot(x, y), z);
-#else
     return hypot(x, y, z);
+#else
+    return hypot(hypot(x, y), z);
 #endif
   }
 
