@@ -126,7 +126,8 @@ namespace GeographicLib {
     //    cout << "FFT size " << M/2 << "\n";
     fft_t fft(M/2, false);
     // Leave an extra slot
-    vector<cmplx> cF(M/2 + 1);
+    // vector<cmplx> cF(M/2 + 1);
+    vector<complex<real>> cF(M/2 + 1);
     fft.transform_real(H.data(), cF.data());
     cF[M/2] = cF[0].imag(); cF[0] = cF[0].real();
     if (centerp) {

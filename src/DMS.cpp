@@ -45,6 +45,7 @@ namespace GeographicLib {
     // U+2070   8304  e2 81 b0   sup zero
     // U+02da    730  cb 9a      ring above
     // U+2218   8728  e2 88 98   compose function
+    // U+25e6   9702  e2 97 a6   while bullet
     // U+002a     42  2a         *, GRiD symbol for degrees
 
     // MINUTES
@@ -99,6 +100,7 @@ namespace GeographicLib {
     replace(dmsa, "\xe2\x81\xb0", 'd' ); // U+2070 sup zero
     replace(dmsa, "\xcb\x9a",     'd' ); // U+02da ring above
     replace(dmsa, "\xe2\x88\x98", 'd' ); // U+2218 compose function
+    replace(dmsa, "\xe2\x97\xa6", 'd' ); // U+25e6 white bullet
 
     replace(dmsa, "\xe2\x80\xb2", '\''); // U+2032 prime
     replace(dmsa, "\xe2\x80\xb5", '\''); // U+2035 back prime

@@ -34,6 +34,7 @@
  * (The series accurate to 12th order is given in \ref tmseries.)
  **********************************************************************/
 
+#include <complex>
 #include <GeographicLib/TransverseMercator.hpp>
 
 namespace GeographicLib {

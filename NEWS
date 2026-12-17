@@ -4,7 +4,9 @@ For more information, see
 
     https://geographiclib.sourceforge.io/C++/doc/
 
-The current version of the library is 2.7.
+The current version of the library is 2.8.
+
+Changes between 2.8 (released 202y-mm-dd) and 2.7 versions:
 
 Changes between 2.7 (released 2025-11-06) and 2.6 versions:
 

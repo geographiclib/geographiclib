@@ -36,7 +36,7 @@
 #endif
 
 #include <cmath>
-#include <complex>
+// #include <complex>
 #include <algorithm>
 #include <limits>
 
@@ -114,10 +114,10 @@ namespace GeographicLib {
     typedef double real;
 #endif
 
-    /**
-     * The complex type based on real.
-     **********************************************************************/
-    typedef std::complex<real> cmplx;
+    // /**
+    //  * The complex type based on real.
+    //  **********************************************************************/
+    // typedef std::complex<real> cmplx;
 
     /**
      * The constants defining the standard (Babylonian) meanings of degrees,

@@ -7775,6 +7775,46 @@ of the
 git repository for GeographicLib</a>.
 
 \if SKIP
+ - DEFERRED so version 2.8 is bug fix only:
+   - Introduce Math::cmplx.
+   - Move the Newton solver Trigfun::root to public interface.
+   - Minor improvements to Triaxial::Conformal3
+     - Added const versions of Triaxial::Conformal3::t() and
+       Triaxial::Conformal3::s().  The non-const versions are retained
+       in order not to force a change in the major version of the
+       library.  They will be removed in due course.
+   - Changes to EllipticFunction:
+     - Minor improvement to EllipticFunction::am functions.
+     - EllipticFunction::RF(\e x, \e y, \e z) with one argument zero now
+       call the two-argument version.  This is the existing behavior for
+       EllipticFunction::RG(\e x, \e y, \e z).
+     - EllipticFunction::RF(\e x, \e y, \e z) with two arguments the
+       same now calls EllipticFunction::RC.
+     - EllipticFunction::RJ(\e x, \e y, \e z, \e p) with on \e x, \e y,
+       \e z equal to \e p the same now calls RD.
+     - EllipticFunction::RJ(\e x, \e y, \e z, \e p) with \e x, \e y, \e
+       z real and \e p negative is now treated via Carlson eq. 2.26.
+       (Previously it returned NaN.)
+     - EllipticFunction::RG(\e x, \e y, \e z) with more than two of \e
+       x, \e y, \e z zero is now treated via Carlson top of p. 21.
+       (Previously it returned NaN.)
+     - The cases of EllipticFunction::RD(\e x, \e y, \e z) with \e x or
+       \e y zero is now treated specially via Carlson eqs. 2.40 - 2.41.
+       (These already returned the correct results.)
+     - Add Piinv(real phi).  This is modeled after the implementation of
+       a private function in Trixial::Conformal3.
+     - Complex versions of EllipticFunction::RF, EllipticFunction::RC,
+       EllipticFunction::RG, EllipticFunction::RJ, and
+       EllipticFunction::RD.  Of these, only EllipticFunction::RC needed
+       a fresh implementation.
+     - Complex versions of EllipticFunction::E(phi),
+       EllipticFunction::E(sn, cn, dn), EllipticFunction::Delta(sn, cn).
+       The modulus squared <i>k</i><sup>2</sup> and parameter
+       &alpha;<sup>2</sup> used in the constructor for EllipticFunction
+       are restricted to being real.
+     - TODO: Eliminate internal functions RFt etc.
+   - TODO: Include DISTANCE_IN in Geodesic::STANDARD.
+
  - NEXT non backward compatible update
    - Remove non-const Triaxial::Conformal3::t() and
      Triaxial::Conformal3::s().
@@ -7809,72 +7849,35 @@ git repository for GeographicLib</a>.
 
  - <a href="https://geographiclib.sourceforge.io/C++/2.8">Version 2.8</a>
    (released 202y-mm-dd)
-   - Fix <a href="Cart3Convert.1.html">Cart3Convert</a> to allow
-     latitude = nan for geodetic coordinates.
-   - Fix bug in Math::tauf for prolate ellipsoids.  Also Math::tauf now
-     preserves the sign of 0.
-   - Fix sign bug in AlbersEqualArea::Forward (found by mapprehension).
    - Fix Geodesic::Inverse bug where the error in \e s12 was about 0.2
      mm for some nearly antipodal points very close to the equator,
      found by Gregory Constantine.  See
      https://github.com/geographiclib/geographiclib/issues/57
-   - Move the Newton solver Trigfun::root to public interface.
+   - Fix sign bug in AlbersEqualArea::Forward (found by mapprehension).
+   - Fix bug in Math::tauf for prolate ellipsoids.  Also Math::tauf now
+     preserves the sign of 0.
+   - Fix <a href="Cart3Convert.1.html">Cart3Convert</a> to allow
+     latitude = nan for geodetic coordinates.
+   - Constructing TransverseMercator with \e exact = true and \e f &le; 0
+     switches to \e exact = false.  (The exact treatment only works for
+     \e f > 0.)
+   - In DMS::Decode allow U+25e6 = white bullet as a degree symbol.
    - Minor improvements to Triaxial::Conformal3
-     - Added const versions of Triaxial::Conformal3::t() and
-       Triaxial::Conformal3::s().  The non-const versions are retained
-       in order not to force a change in the major version of the
-       library.  They will be removed in due course.
      - Triaxial::Conformal3::Piinv now treats biaxial ellipsoids as a
        special case.  In particular, it calls Math::tauf when
        appropriate.  This is substantially more accurate close to a
        pole.  The solution for the triaxial case also gives improved
        accuracy.
      - Triaxial::Conformal3::Finv now merely calls EllipticFunction::am.
-   - Changes to EllipticFunction:
-     - Minor improvement to EllipticFunction::am functions.
-     - EllipticFunction::RF(\e x, \e y, \e z) with one argument zero now
-       call the two-argument version.  This is the existing behavior for
-       EllipticFunction::RG(\e x, \e y, \e z).
-     - EllipticFunction::RF(\e x, \e y, \e z) with two arguments the
-       same now calls EllipticFunction::RC.
-     - EllipticFunction::RJ(\e x, \e y, \e z, \e p) with on \e x, \e y,
-       \e z equal to \e p the same now calls RD.
-     - EllipticFunction::RJ(\e x, \e y, \e z, \e p) with \e x, \e y, \e
-       z real and \e p negative is now treated via Carlson eq. 2.26.
-       (Previously it returned NaN.)
-     - EllipticFunction::RG(\e x, \e y, \e z) with more than two of \e
-       x, \e y, \e z zero is now treated via Carlson top of p. 21.
-       (Previously it returned NaN.)
-     - The cases of EllipticFunction::RD(\e x, \e y, \e z) with \e x or
-       \e y zero is now treated specially via Carlson eqs. 2.40 - 2.41.
-       (These already returned the correct results.)
-     - Add Piinv(real phi).  This is modeled after the implementation of
-       a private function in Trixial::Conformal3.
-     - Complex versions of EllipticFunction::RF, EllipticFunction::RC,
-       EllipticFunction::RG, EllipticFunction::RJ, and
-       EllipticFunction::RD.  Of these, only EllipticFunction::RC needed
-       a fresh implementation.
-     - Complex versions of EllipticFunction::E(phi),
-       EllipticFunction::E(sn, cn, dn), EllipticFunction::Delta(sn, cn).
-       The modulus squared <i>k</i><sup>2</sup> and parameter
-       &alpha;<sup>2</sup> used in the constructor for EllipticFunction
-       are restricted to being real.
-     - TODO: Eliminate internal functions RFt etc.
-   - TODO: Include DISTANCE_IN in Geodesic::STANDARD.
-   - TODO: Include ◦ white bullet as a degree symbol.
-     unicode U+25e6 dec 9702 uft-8 e2 97 a
-   - Constructing TransverseMercator with \e exact = true and \e f &le; 0
-     switches to \e exact = false.  (The exact treatment only works for
-     \e f > 0.)
+   - When %GeographicLib is incorporated into a CMake project via
+     `FetchContent`, only the C++ library is built (and not the utility
+     tools), unless `GEOGRAPHICLIB_BUILD_STANDALONE` is set.  (Thanks to
+     Holden Ramsey.)
    - Fix the example in the man page for <a href="Geod3Solve.1.html">
      Geod3Solve</a>.  (The longitude of the major axis was wrong and the
      conversion from biaxial to triaxial coordinates was skipped.)
    - `make exampleprograms` now applies the current configuration to the
      build.
-   - When %GeographicLib is incorporated into a CMake project via
-     `FetchContent`, only the C++ library is built (and not the utility
-     tools), unless `GEOGRAPHICLIB_BUILD_STANDALONE` is set.  (Thanks to
-     Holden Ramsey.)
    - Visual Studio 18 (2026) is now supported (this requires cmake
      version 4.2.0 or later).
    - <b>WARNING:</b> SourceForge will, at some point, stop supporting

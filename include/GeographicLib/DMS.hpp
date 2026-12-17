@@ -180,6 +180,7 @@ namespace GeographicLib {
      *   - U+2070 superscript zero
      *   - U+02da ring above
      *   - U+2218 compose function
+     *   - U+25e6 while bullet
      *   - * the <a href="https://grid.nga.mil">GRiD</a> symbol for degrees
      * - minutes:
      *   - ' apostrophe
