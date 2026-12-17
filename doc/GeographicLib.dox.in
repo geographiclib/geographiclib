@@ -7813,7 +7813,11 @@ git repository for GeographicLib</a>.
      latitude = nan for geodetic coordinates.
    - Fix bug in Math::tauf for prolate ellipsoids.  Also Math::tauf now
      preserves the sign of 0.
-   - Fix sign bug in AlbersEqualArea::Forward (found by @mapprehension).
+   - Fix sign bug in AlbersEqualArea::Forward (found by mapprehension).
+   - Fix Geodesic::Inverse bug where the error in \e s12 was about 0.2
+     mm for some nearly antipodal points very close to the equator,
+     found by Gregory Constantine.  See
+     https://github.com/geographiclib/geographiclib/issues/57
    - Move the Newton solver Trigfun::root to public interface.
    - Minor improvements to Triaxial::Conformal3
      - Added const versions of Triaxial::Conformal3::t() and
@@ -7849,19 +7853,23 @@ git repository for GeographicLib</a>.
      - Complex versions of EllipticFunction::RF, EllipticFunction::RC,
        EllipticFunction::RG, EllipticFunction::RJ, and
        EllipticFunction::RD.  Of these, only EllipticFunction::RC needed
-       a freah implementation.
+       a fresh implementation.
      - Complex versions of EllipticFunction::E(phi),
        EllipticFunction::E(sn, cn, dn), EllipticFunction::Delta(sn, cn).
        The modulus squared <i>k</i><sup>2</sup> and parameter
        &alpha;<sup>2</sup> used in the constructor for EllipticFunction
        are restricted to being real.
+     - TODO: Eliminate internal functions RFt etc.
+   - TODO: Include DISTANCE_IN in Geodesic::STANDARD.
+   - TODO: Include ◦ white bullet as a degree symbol.
+     unicode U+25e6 dec 9702 uft-8 e2 97 a
    - Constructing TransverseMercator with \e exact = true and \e f &le; 0
      switches to \e exact = false.  (The exact treatment only works for
      \e f > 0.)
    - Fix the example in the man page for <a href="Geod3Solve.1.html">
      Geod3Solve</a>.  (The longitude of the major axis was wrong and the
-     conversion from bisxial to triaxial coordinates was skipped.)
-   - `make exampleprograms` not applies the current configuration to the
+     conversion from biaxial to triaxial coordinates was skipped.)
+   - `make exampleprograms` now applies the current configuration to the
      build.
    - When %GeographicLib is incorporated into a CMake project via
      `FetchContent`, only the C++ library is built (and not the utility

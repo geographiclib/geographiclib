@@ -190,7 +190,7 @@ namespace GeographicLib {
     // Size for temporary array
     // nC = max(max(nC1_, nC1p_, nC2_) + 1, max(nC3_, nC4_))
     static const int nC_ = GEOGRAPHICLIB_GEODESIC_ORDER + 1;
-    static const unsigned maxit1_ = 20;
+    static const unsigned maxit1_ = 50;
     unsigned maxit2_;
     real tiny_, tol0_, tol1_, tol2_, tolb_, xthresh_;
 

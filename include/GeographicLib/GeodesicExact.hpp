@@ -93,7 +93,7 @@ namespace GeographicLib {
     // Private default constructor to support Geodesic(a, f, exact)
     GeodesicExact() {};         // Do nothing; used with exact = false.
 
-    static const unsigned maxit1_ = 20;
+    static const unsigned maxit1_ = 50;
     unsigned maxit2_;
     real tiny_, tol0_, tol1_, tol2_, tolb_, xthresh_;
 

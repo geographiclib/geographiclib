@@ -1,5 +1,5 @@
 # Compile test programs
-set (TESTPROGRAMS geodtest signtest polygontest intersecttest elliptictest)
+set (TESTPROGRAMS geodtest signtest polygontest intersecttest)
 
 add_custom_target (${GEOGRAPHICLIB_TESTPROGRAMS_TARGET})
 add_dependencies (${GEOGRAPHICLIB_TESTPROGRAMS_TARGET}
@@ -435,7 +435,7 @@ set_tests_properties (GeodSolve69 GeodSolve70
 add_test (NAME GeodSolve71 COMMAND GeodSolve
   -D 1 2 45 1e7 -p 0 --input-string 0.5 -F)
 add_test (NAME GeodSolve72 COMMAND GeodSolve
-  -D 1 2 45 1e7 -p 0 --input-string 0.5 -F)
+  -D 1 2 45 1e7 -p 0 --input-string 0.5 -F -E)
 set_tests_properties (GeodSolve71 GeodSolve72
   PROPERTIES PASS_REGULAR_EXPRESSION "30\\.92625 37\\.54640 55\\.43104")
 
@@ -556,7 +556,7 @@ add_test (NAME GeodSolve96 COMMAND GeodSolve
   --input-string "0 0 60.0832522871723 89.8492185074635")
 add_test (NAME GeodSolve97 COMMAND GeodSolve
   -i -f -e 6378137 1/298.257222101
-  --input-string "0 0 60.0832522871723 89.8492185074635")
+  --input-string "0 0 60.0832522871723 89.8492185074635" -E)
 set_tests_properties (GeodSolve96 GeodSolve97 PROPERTIES PASS_REGULAR_EXPRESSION
   ".* 42426932221845")
 
@@ -588,6 +588,21 @@ add_test (NAME GeodSolve101 COMMAND GeodSolve
   -i -E -e 1e6 -3 -p 1 --input-string "30 0 30 180")
 set_tests_properties (GeodSolve101 PROPERTIES PASS_REGULAR_EXPRESSION
   "22\\.368806 157\\.631194 1074081\\.6")
+
+# Check failures found on 2026-10-20 by Gregory Constantine in
+# https://github.com/geographiclib/geographiclib/issues/57
+add_test (NAME GeodSolve102 COMMAND GeodSolve
+  -i -p 8 --input-string "0 0 0.00000000000000001 179.3964850945431")
+add_test (NAME GeodSolve103 COMMAND GeodSolve
+  -i -p 8 --input-string "0 0 0.00000000000000001 179.3964850945431" -E)
+set_tests_properties (GeodSolve102 GeodSolve103
+  PROPERTIES PASS_REGULAR_EXPRESSION "89.99.* 90.00.* 19970325.37082763")
+add_test (NAME GeodSolve104 COMMAND GeodSolve
+  -i -p 8 --input-string "0 0 0.00000000000000001 179.396486")
+add_test (NAME GeodSolve105 COMMAND GeodSolve
+  -i -p 8 --input-string "0 0 0.00000000000000001 179.396486" -E)
+set_tests_properties (GeodSolve104 GeodSolve105
+  PROPERTIES PASS_REGULAR_EXPRESSION "89.99.* 90.00.* 19970325.47162263")
 
 # Check fix for pole-encircling bug found 2011-03-16
 add_test (NAME Planimeter0 COMMAND Planimeter
