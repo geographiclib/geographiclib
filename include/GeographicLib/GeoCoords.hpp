@@ -26,10 +26,10 @@ namespace GeographicLib {
    *
    * The state consists of the latitude and longitude and the supplied UTM or
    * UPS coordinates (possibly derived from the MGRS coordinates).  If latitude
-   * and longitude were given then the UTM/UPS coordinates follows the standard
+   * and longitude were given then the UTM/UPS coordinates follow the standard
    * conventions.
    *
-   * The mutable state consists of the UTM or UPS coordinates for a alternate
+   * The mutable state consists of the UTM or UPS coordinates for an alternate
    * zone.  A method SetAltZone is provided to set the alternate UPS/UTM zone.
    *
    * Methods are provided to return the geographic coordinates, the input UTM
@@ -163,7 +163,7 @@ namespace GeographicLib {
      * is a hemisphere letter by itself, i.e., n or s (north or south can also
      * be used).
      *
-     * <b>MGRS parsing</b> interprets the grid references as square area at the
+     * <b>MGRS parsing</b> interprets the grid references as square areas at the
      * specified precision (1m, 10m, 100m, etc.).  If \e centerp = true (the
      * default), the center of this square is then taken to be the precise
      * position; thus:

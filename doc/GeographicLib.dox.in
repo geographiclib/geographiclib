@@ -229,7 +229,7 @@ make software maintenance simpler
   directory for compiling the code.  In the description here the
   directories are called BUILD and are located in the top-level of the
   source tree.  You might want to use a suffix to denote the type of
-  build, e.g., BUILD-vc14 for Visual Studio 14 (2015), or BUILD-shared
+  build, e.g., BUILD-vc17 for Visual Studio 17 (2022), or BUILD-shared
   for a build which creates a shared library.  The advantages of
   out-of-source builds are:
   - You don't mess up the source tree, so it's easy to "clean up".
@@ -269,7 +269,7 @@ cmake.  Building under cmake depends on whether it is targeting an IDE
 (interactive development environment) or generating Unix-style
 makefiles.  The instructions below have been tested with makefiles and
 g++ on Linux and with the Visual Studio IDE on Windows.  It is known to
-work also for Visual Studio 2017 Build Tools.
+work also for Visual Studio 2019 Build Tools.
 
 Here are the steps to compile and install GeographicLib:
 - Unpack the source, running one of \verbatim
@@ -394,7 +394,7 @@ Here are the steps to compile and install GeographicLib:
   "Build Solution".  If this succeeds, select "RUN_TESTS" to build;
   finally, select "INSTALL" to install (RUN_TESTS and INSTALL are in
   the CMakePredefinedTargets folder).  Alternatively (for example, if
-  you are using the Visual Studio 2017 Build Tools), you run the Visual
+  you are using the Visual Studio 2019 Build Tools), you run the Visual
   Studio compiler from the command line with \verbatim
   cmake --build . --config Release --target ALL_BUILD
   cmake --build . --config Release --target RUN_TESTS
@@ -478,7 +478,7 @@ will include
 <code>C:/Program FilesGeographicLib-@PROJECT_VERSION@/bin</code>
 where the utilities are installed.  The headers and library are
 installed in the `include/GeographicLib` and `lib` folders.  The libraries
-were built using using Visual Studio 15 2017 in release and debug modes.
+were built using Visual Studio 15 2017 in release and debug modes.
 The utilities were linked against the release-mode shared library.
 
 \subsection binaryinstosx MacOSX
@@ -6845,8 +6845,7 @@ This choice of expansion parameter results in expansions in which half
 the coefficients vanish for all relations between &phi;, &beta;,
 &theta;, and &mu;.  In addition, the expansions converge for |<i>n</i>|
 &lt; 1 or <i>b</i>/<i>a</i> &isin; (0,&nbsp;&infin;).  These expansions
-were obtained with the the maxima code, <a
-href="auxlat.mac">auxlat.mac</a>.
+were obtained with the Maxima code, <a href="auxlat.mac">auxlat.mac</a>.
 
 Adams (1921) uses the eccentricity squared <i>e</i><sup>2</sup> as the
 expansion parameter, but the resulting series only converge for
@@ -7510,7 +7509,7 @@ Here's what you should know:
    - <a href="http://www.holoborodko.com/pavel/mpfr"> MPFR C++</a>
      (version 3.7.1 or later),
    - a compiler which supports the explicit cast operator (e.g., g++ 4.5
-     or later, Visual Studio 12 2013 or later).
+     or later, Visual Studio 14 2015 or later).
    .
    Setting <code>GEOGRAPHICLIB_PRECISION</code> to a value larger than 5
    uses mpfr::mpreal in "fixed precision" mode.  This requires pull
@@ -7686,9 +7685,9 @@ The following steps needed to be taken
        constructor was called.
      - Some simple static real arrays (e.g., the interpolating stencils
        for Geoid) were changed into integer arrays.
-     - Some static variables where converted to static functions similar
+     - Some static variables were converted to static functions similar
        to the definition of pi() above.
-     - All the static instances of classes where converted as follows
+     - All the static instances of classes were converted as follows
        \code
        // declaration
        static const Geodesic WGS84;
@@ -7836,7 +7835,7 @@ git repository for GeographicLib</a>.
      Geodesic::Line points to GeodesicLine.
    - Check Geocentric::Reverse for accuracy for extreme ellipsoids, \e e
      &gt; 1/sqrt(2).
-   - Check Visual Studo "code analysis" results (from Analyze VS
+   - Check Visual Studio "code analysis" results (from Analyze VS
      menu).  Probably an awful lot of false positives.
    - Add Math routine for Clenshaw summation; and maybe AuxiliaryLatitude
      class for conversions via the series?
@@ -7850,25 +7849,21 @@ git repository for GeographicLib</a>.
  - <a href="https://geographiclib.sourceforge.io/C++/2.8">Version 2.8</a>
    (released 202y-mm-dd)
    - Fix Geodesic::Inverse bug where the error in \e s12 was about 0.2
-     mm for some nearly antipodal points very close to the equator,
-     found by Gregory Constantine.  See
-     https://github.com/geographiclib/geographiclib/issues/57
+     mm for some nearly antipodal points within a few pm of the equator
+     (found by Gregory Constantine).
    - Fix sign bug in AlbersEqualArea::Forward (found by mapprehension).
    - Fix bug in Math::tauf for prolate ellipsoids.  Also Math::tauf now
      preserves the sign of 0.
    - Fix <a href="Cart3Convert.1.html">Cart3Convert</a> to allow
      latitude = nan for geodetic coordinates.
-   - Constructing TransverseMercator with \e exact = true and \e f &le; 0
-     switches to \e exact = false.  (The exact treatment only works for
-     \e f > 0.)
+   - Constructing TransverseMercator with \e exact = true and \e f &le;
+     0 switches to \e exact = false.  (The exact treatment provided by
+     TransverseMercatorExact only works for \e f > 0.  However the
+     series method is exact for \e f = 0, so \e exact = true gives an
+     exact treatment for \e f &ge; 0.)
    - In DMS::Decode allow U+25e6 = white bullet as a degree symbol.
-   - Minor improvements to Triaxial::Conformal3
-     - Triaxial::Conformal3::Piinv now treats biaxial ellipsoids as a
-       special case.  In particular, it calls Math::tauf when
-       appropriate.  This is substantially more accurate close to a
-       pole.  The solution for the triaxial case also gives improved
-       accuracy.
-     - Triaxial::Conformal3::Finv now merely calls EllipticFunction::am.
+   - Accuracy improvements to two private functions in
+     Triaxial::Conformal3.
    - When %GeographicLib is incorporated into a CMake project via
      `FetchContent`, only the C++ library is built (and not the utility
      tools), unless `GEOGRAPHICLIB_BUILD_STANDALONE` is set.  (Thanks to
@@ -7894,6 +7889,12 @@ git repository for GeographicLib</a>.
      RhumbSolve</a>.
      As an alternative, install GeographicLib and run the utilities
      directly on your computer.
+   - <b>WARNING:</b> Starting with the \e next version of %GeographicLib,
+     the minimum version of Visual Studio supported will be Visual
+     Studio 16 2019.  This version will be used for the Windows binary
+     distribution.  The library will probably still compile with Visual
+     Studio 15 2017, but I won't be able to test this and will have to
+     rely on bug reports for any issues.
 
  - <a href="https://geographiclib.sourceforge.io/C++/2.7">Version 2.7</a>
    (released 2025-11-06)
@@ -7961,7 +7962,6 @@ git repository for GeographicLib</a>.
 
  - <a href="https://geographiclib.sourceforge.io/C++/2.5.2">Version 2.5.2</a>
    (released 2025-08-22)
-
    - Fix potential buffer overflow in DMS; see
      <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-60751">
      CVE-2025-60751</a>.  Upgrading from earlier versions is
@@ -8092,11 +8092,11 @@ git repository for GeographicLib</a>.
        series expansions valid for |<i>f</i>| &lt; 0.01; \e exact = true
        uses exact equations for the course of the rhumb line and an
        accurate DFT fit for the area computation;
-     - the <a href="RhumbSolve.1.html">RhumbSolve(1)</a> utiity accepts
-       the u to unroll the longitudes for the results of direct
+     - the <a href="RhumbSolve.1.html">RhumbSolve(1)</a> utility accepts
+       the -u to unroll the longitudes for the results of direct
        calculations;
      - rhumb lines which include a pole as one of the endpoints are
-       treated properly (previously point at the pole were moved
+       treated properly (previously points at the pole were moved
        slightly away from the pole);
      - this treatment of rhumb areas is described in
        <a href="https://doi.org/10.1007/s11200-024-0709-z">The area of
@@ -8316,13 +8316,13 @@ git repository for GeographicLib</a>.
        the pole encirclings wrong.
      - Fix typo in JavaScript implementation which affected unsigned
        areas.
-     - Adding edges to a polygon counted pole encirclings inconsistent
-       with the way the adding point counted them.  This might have
+     - Adding edges to a polygon counted pole encirclings inconsistently
+       with the way the added point counted them.  This might have
        caused an incorrect result if a polygon vertex had longitude = 0.
        This affected all implementations except Fortran and MATLAB).
      - GARS::Forward: fix BUG in handling of longitude = &plusmn;180&deg;.
      - Fix bug in Rhumb class and
-       <a href="RhumbSolve.1.html">RhumbSolve(1)</a> utiity which caused
+       <a href="RhumbSolve.1.html">RhumbSolve(1)</a> utility which caused
        incorrect area to be reported if an endpoint is at a pole.
        Thanks to Natalia Sabourova for reporting this.
      - Fix bug in MATLAB routine mgrs_inv which resulted in incorrect

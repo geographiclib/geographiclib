@@ -8,6 +8,61 @@ The current version of the library is 2.8.
 
 Changes between 2.8 (released 202y-mm-dd) and 2.7 versions:
 
+   * Fix Geodesic::Inverse bug where the error in s12 was about 0.2 mm
+     for some nearly antipodal points within a few pm of the equator
+     (found by Gregory Constantine).
+
+   * Fix sign bug in AlbersEqualArea::Forward (found by mapprehension).
+
+   * Fix bug in Math::tauf for prolate ellipsoids.  Also Math::tauf now
+     preserves the sign of 0.
+
+   * Fix Cart3Convert to allow latitude = nan for geodetic coordinates.
+
+   * Constructing TransverseMercator with exact = true and f <= 0
+     switches to exact = false.  (The exact treatment only works for f >
+     0.)
+
+   * Constructing TransverseMercator with exact = true and f <= 0
+     switches to exact = false.  (The exact treatment provided by
+     TransverseMercatorExact only works for f > 0.  However the series
+     method is exact for f = 0, so exact = true gives an exact
+     treatment for f >= 0.)
+
+   * In DMS::Decode allow U+25e6 = white bullet as a degree symbol.
+
+   * Accuracy improvements to two private functions in
+     Triaxial::Conformal3.
+
+   * When GeographicLib is incorporated into a CMake project via
+     FetchContent, only the C++ library is built (and not the utility
+     tools), unless GEOGRAPHICLIB_BUILD_STANDALONE is set.  (Thanks to
+     Holden Ramsey.)
+
+   * Fix the example in the man page for Geod3Solve.  (The longitude of
+     the major axis was wrong and the conversion from biaxial to
+     triaxial coordinates was skipped.)
+
+   * make exampleprograms now applies the current configuration to the
+     build.
+
+   * Visual Studio 18 (2026) is now supported (this requires cmake
+     version 4.2.0 or later).
+
+   * WARNING: SourceForge will, at some point, stop supporting the
+     infrastructure that enables the online versions of GeoConvert,
+     GeodSolve, Planimeter, GeoidEval, and RhumbSolve.  As an
+     alternative, install GeographicLib and run the utilities directly
+     on your computer.
+
+   * WARNING: Starting with the next version of GeographicLib, the
+     minimum version of Visual Studio supported will be Visual Studio 16
+     2019.  This version will be used for the Windows binary
+     distribution.  The library will probably still compile with Visual
+     Studio 15 2017, but I won't be able to test this and will have to
+     rely on bug reports for any issues.
+
+
 Changes between 2.7 (released 2025-11-06) and 2.6 versions:
 
    * Fix two bugs in classes for triaxial ellipsoids:

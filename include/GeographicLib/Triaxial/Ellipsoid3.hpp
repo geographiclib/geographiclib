@@ -267,7 +267,7 @@ namespace GeographicLib {
      * @param[inout] bet the ellipsoidal latitude.
      * @param[inout] omg the ellipsoidal longitude.
      * @param[in] alt if true switch to the alternate sheet.
-     * @return whether the coordinated were changed.
+     * @return whether the coordinates were changed.
      *
      * This acts precisely the same and AngNorm(Angle&, Angle&, Angle&, bool)
      * except that \e alp is omitted.

@@ -124,6 +124,12 @@ namespace GeographicLib {
      * With \e exact = true, this class delegates the calculations to the
      * TransverseMercatorExact classes which compute the projection in terms of
      * elliptic functions.
+     *
+     * \note The exact formulation is only available for \e f &ge; 0.  If \e f
+     * &lt; 0, \e exact is internally set to false and the series method is
+     * used.  (In reality, TransverseMercatorExact requires \e f &gt; 0.
+     * However since the series method is exact for \e f = 0, the exact
+     * treatment is provided for \e f &ge; 0.)
      **********************************************************************/
     TransverseMercator(real a, real f, real k0,
                        bool exact = false, bool extendp = false);

@@ -156,7 +156,7 @@ namespace GeographicLib {
      * plane and a vector normal to the surface of the ellipsoid.
      *
      * The parametric latitude (also called the reduced latitude), &beta;,
-     * allows the cartesian coordinated of a meridian to be expressed
+     * allows the cartesian coordinates of a meridian to be expressed
      * conveniently in parametric form as
      * - \e R = \e a cos &beta;
      * - \e Z = \e b sin &beta;

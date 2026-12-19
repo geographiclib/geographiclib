@@ -38,11 +38,13 @@ bearing of grid north (the I<y> axis) measured clockwise from true north.
 =item B<-s>
 
 use the sixth-order Krueger series approximation to the transverse
-Mercator projection instead of the exact projection.
+Mercator projection instead of the exact projection.  This is the
+default for prolate ellipsoids.
 
 =item B<-t>
 
-use the exact algorithm with the L</EXTENDED DOMAIN>.
+use the exact algorithm with the L</EXTENDED DOMAIN>.  This is the
+ignored for prolate ellipsoids.
 
 =item B<-l> I<lon0>
 
@@ -64,8 +66,7 @@ specify the ellipsoid via the equatorial radius, I<a> and
 the flattening, I<f>.  Setting I<f> = 0 results in a sphere.  Specify
 I<f> E<lt> 0 for a prolate ellipsoid.  A simple fraction, e.g., 1/297,
 is allowed for I<f>.  By default, the WGS84 ellipsoid is used, I<a> =
-6378137 m, I<f> = 1/298.257223563.  If the exact algorithm is used, I<f>
-must be positive.
+6378137 m, I<f> = 1/298.257223563.
 
 =item B<-w>
 

@@ -60,9 +60,9 @@ namespace GeographicLib {
    * - The underlying projections are not very accurately implemented.
    *
    * The GeographicLib::UTMUPS::EncodeZone encodes the UTM zone and hemisphere
-   * to allow UTM/UPS coordinated to be displayed as, for example, "38N 444500
+   * to allow UTM/UPS coordinates to be displayed as, for example, "38N 444500
    * 3688500".  According to NGA.SIG.0012_2.0.0_UTMUPS the use of "N" to denote
-   * "north" in the context is not allowed (since a upper case letter in this
+   * "north" in the context is not allowed (since an uppercase letter in this
    * context denotes the MGRS latitude band).  Consequently, as of version
    * 1.36, EncodeZone uses the lower case letters "n" and "s" to denote the
    * hemisphere.  In addition EncodeZone accepts an optional final argument \e
@@ -116,7 +116,7 @@ namespace GeographicLib {
        **********************************************************************/
       INVALID = -4,
       /**
-       * If a coordinate already include zone information (e.g., it is an MGRS
+       * If a coordinate already includes zone information (e.g., it is an MGRS
        * coordinate), use that, otherwise apply the UTMUPS::STANDARD rules.
        **********************************************************************/
       MATCH = -3,
@@ -283,7 +283,7 @@ namespace GeographicLib {
     }
 
     /**
-     * Transfer UTM/UPS coordinated from one zone to another.
+     * Transfer UTM/UPS coordinates from one zone to another.
      *
      * @param[in] zonein the UTM zone for \e xin and \e yin (or zero for UPS).
      * @param[in] northpin hemisphere for \e xin and \e yin (true means north,
@@ -366,7 +366,7 @@ namespace GeographicLib {
      * @param[out] zone the UTM zone (zero means UPS).
      * @param[out] northp hemisphere (true means north, false means south).
      *
-     * EPSG (European Petroleum Survery Group) codes are a way to refer to many
+     * EPSG (European Petroleum Survey Group) codes are a way to refer to many
      * different projections.  DecodeEPSG decodes those referring to UTM or UPS
      * projections for the WGS84 ellipsoid.  If the code does not refer to one
      * of these projections, \e zone is set to UTMUPS::INVALID.  See
@@ -383,7 +383,7 @@ namespace GeographicLib {
      *   [UTMUPS::MINZONE, UTMUPS::MAXZONE] = [0, 60])
      *
      * Convert \e zone and \e northp to the corresponding EPSG (European
-     * Petroleum Survery Group) codes
+     * Petroleum Survey Group) codes
      **********************************************************************/
     static int EncodeEPSG(int zone, bool northp);
 

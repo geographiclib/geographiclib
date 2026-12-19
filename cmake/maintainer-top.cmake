@@ -44,7 +44,9 @@ if (RSYNC)
   set (CGIROOT ${DOCTOP}/cgi-bin)
   set (GEOIDROOT ${DOCTOP}/geoids)
   set (FRSDEPLOY ${USER}@frs.sourceforge.net:/home/frs/project/geographiclib)
-  set (WEBDEPLOY ${USER},geographiclib@web.sourceforge.net:.)
+  # Sourceforge outage: https://fosstodon.org/@sourceforgestatus
+  # set (WEBDEPLOY ${USER},geographiclib@web.sourceforge.net:.)
+  set (WEBDEPLOY ${USER}@web.sourceforge.net:/home/project-web/geographiclib)
 
   add_custom_target (stage-dist
     COMMAND ${CMAKE_COMMAND} -E copy_if_different

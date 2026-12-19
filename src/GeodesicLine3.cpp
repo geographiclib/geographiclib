@@ -1044,7 +1044,7 @@ namespace GeographicLib {
         // psi1 = ang(phi1.s(), phi0.c() * alp1.c() * fabs(phi1.c())));
         tht0 = tht1;
 
-        // Othersise at pole, phi1.c() == 0.  Define baseline equator crossing
+        // Otherwise at pole, phi1.c() == 0.  Define baseline equator crossing
         // by alp = alp1.nearest(2U),
         // phi = phi1 + cardinal(signbit(alp1.c()) ? -1 : 1)
         // tht0 = tht1 +
