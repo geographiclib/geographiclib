@@ -37,7 +37,7 @@ umask 0022
 START=`date +%s`
 DATE=`date +%F`
 VERSION=2.8
-SUFFIX=-alpha
+SUFFIX=
 DISTVERSION=$VERSION$SUFFIX
 BRANCH=devel
 TEMP=/home/scratch/geographiclib-dist
@@ -88,7 +88,7 @@ rm -rf $WINDOWSBUILD/GeographicLib-$VERSION/*
 
 unzip -qq -d $WINDOWSBUILD BUILD/distrib/GeographicLib-$DISTVERSION.zip
 
-for ver in 15 16 17 18; do
+for ver in 16 17 18; do
     for arch in win32 x64; do
         pkg=vc$ver-$arch
         gen="Visual Studio $ver"
@@ -97,7 +97,7 @@ for ver in 15 16 17 18; do
         # N.B. update CPACK_NSIS_INSTALL_ROOT in CMakeLists.txt and
         # update documentation examples if VS version for binary
         # installer changes.
-        test "$ver" = 15 && installer=y
+        test "$ver" = 16 && installer=y
         test "$ver" = 17 && test "$arch" = x64 && boostdir="-D USE_BOOST=ON -D Boost_DIR=c:/local/boost_1_89_0/lib64-msvc-14.3/cmake/Boost-1.89.0"
         # Tests GeodSolve9[23] fail with VS 18 win32
         (
@@ -129,27 +129,15 @@ for ver in 15 16 17 18; do
 done
 cat > $WINDOWSBUILD/GeographicLib-$VERSION/test-all <<'EOF'
 #! /bin/sh
-if test `hostname` = karney-loaner; then
-    (
-        for d in build-vc1[5-9]-*[24]; do
-            if ./$d; then
-                echo STATUS: SUCCESS $d
-            else
-                echo STATUS: FAIL $d
-            fi
-        done
-    ) >& build.log
-else
-    (
-        for d in build-vc1[6-9]-*[24]; do
-            if ./$d; then
-                echo STATUS: SUCCESS $d
-            else
-                echo STATUS: FAIL $d
-            fi
-        done
-    ) >& build-alt.log
-fi
+(
+    for d in build-vc1[6-9]-*[24]; do
+        if ./$d; then
+            echo STATUS: SUCCESS $d
+        else
+            echo STATUS: FAIL $d
+        fi
+    done
+) >& build-alt.log
 EOF
 chmod +x $WINDOWSBUILD/GeographicLib-$VERSION/test-all
 

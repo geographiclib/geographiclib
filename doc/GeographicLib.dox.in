@@ -12,7 +12,7 @@ namespace GeographicLib {
 \mainpage GeographicLib library
 \author Charles F. F. Karney (karney@alum.mit.edu)
 \version @PROJECT_VERSION@
-\date 202y-mm-dd
+\date 2026-12-22
 
 \section abstract Abstract
 
@@ -75,7 +75,7 @@ page](../../index.html).
 
 When citing GeographicLib, use (adjust the version number and date as
 appropriate)
-- C. F. F. Karney, GeographicLib, Version @PROJECT_VERSION@ (202y-mm-dd),
+- C. F. F. Karney, GeographicLib, Version @PROJECT_VERSION@ (2026-12-22),
   https://geographiclib.sourceforge.io/C++/@PROJECT_VERSION@
 
 \section contents Contents
@@ -452,8 +452,8 @@ Binary installers are available for some platforms
 
 Use this method if you only need to use the GeographicLib utilities.
 The header files and static and shared versions of library are also
-provided; these can only be used by Visual Studio 15 2017 or later
-(2019 or 2022) (in either release or debug mode).  However, if
+provided; these can only be used by Visual Studio 16 2019 or later
+(2019, 2022, or 2026) (in either release or debug mode).  However, if
 you plan to use the library, it may be advisable to build it with the
 compiler you are using for your own code using \ref cmake.
 
@@ -478,7 +478,7 @@ will include
 <code>C:/Program FilesGeographicLib-@PROJECT_VERSION@/bin</code>
 where the utilities are installed.  The headers and library are
 installed in the `include/GeographicLib` and `lib` folders.  The libraries
-were built using Visual Studio 15 2017 in release and debug modes.
+were built using Visual Studio 16 2019 in release and debug modes.
 The utilities were linked against the release-mode shared library.
 
 \subsection binaryinstosx MacOSX
@@ -7847,7 +7847,7 @@ git repository for GeographicLib</a>.
 \endif
 
  - <a href="https://geographiclib.sourceforge.io/C++/2.8">Version 2.8</a>
-   (released 202y-mm-dd)
+   (released 2026-12-22)
    - Fix Geodesic::Inverse bug where the error in \e s12 was about 0.2
      mm for some nearly antipodal points within a few pm of the equator
      (found by Gregory Constantine).
@@ -7874,7 +7874,9 @@ git repository for GeographicLib</a>.
    - `make exampleprograms` now applies the current configuration to the
      build.
    - Visual Studio 18 (2026) is now supported (this requires cmake
-     version 4.2.0 or later).
+     version 4.2.0 or later).  Binary installers for Windows now use
+     Visual Studio 16 (2019).  Visual Studio 15 (2017) is no longer
+     actively supported (but should still work OK).
    - <b>WARNING:</b> SourceForge will, at some point, stop supporting
      the infrastructure that enables the online versions of
      <a href="https://geographiclib.sourceforge.io/cgi-bin/GeoConvert">
@@ -7889,12 +7891,6 @@ git repository for GeographicLib</a>.
      RhumbSolve</a>.
      As an alternative, install GeographicLib and run the utilities
      directly on your computer.
-   - <b>WARNING:</b> Starting with the \e next version of %GeographicLib,
-     the minimum version of Visual Studio supported will be Visual
-     Studio 16 2019.  This version will be used for the Windows binary
-     distribution.  The library will probably still compile with Visual
-     Studio 15 2017, but I won't be able to test this and will have to
-     rely on bug reports for any issues.
 
  - <a href="https://geographiclib.sourceforge.io/C++/2.7">Version 2.7</a>
    (released 2025-11-06)

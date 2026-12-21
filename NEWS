@@ -6,7 +6,7 @@ For more information, see
 
 The current version of the library is 2.8.
 
-Changes between 2.8 (released 202y-mm-dd) and 2.7 versions:
+Changes between 2.8 (released 2026-12-22) and 2.7 versions:
 
    * Fix Geodesic::Inverse bug where the error in s12 was about 0.2 mm
      for some nearly antipodal points within a few pm of the equator
@@ -47,21 +47,15 @@ Changes between 2.8 (released 202y-mm-dd) and 2.7 versions:
      build.
 
    * Visual Studio 18 (2026) is now supported (this requires cmake
-     version 4.2.0 or later).
+     version 4.2.0 or later).  Binary installers for Windows now use
+     Visual Studio 16 (2019).  Visual Studio 15 (2017) is no longer
+     actively supported (but should still work OK).
 
    * WARNING: SourceForge will, at some point, stop supporting the
      infrastructure that enables the online versions of GeoConvert,
      GeodSolve, Planimeter, GeoidEval, and RhumbSolve.  As an
      alternative, install GeographicLib and run the utilities directly
      on your computer.
-
-   * WARNING: Starting with the next version of GeographicLib, the
-     minimum version of Visual Studio supported will be Visual Studio 16
-     2019.  This version will be used for the Windows binary
-     distribution.  The library will probably still compile with Visual
-     Studio 15 2017, but I won't be able to test this and will have to
-     rely on bug reports for any issues.
-
 
 Changes between 2.7 (released 2025-11-06) and 2.6 versions:
 
