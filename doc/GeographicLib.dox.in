@@ -12,7 +12,7 @@ namespace GeographicLib {
 \mainpage GeographicLib library
 \author Charles F. F. Karney (karney@alum.mit.edu)
 \version @PROJECT_VERSION@
-\date 2025-11-06
+\date 2026-12-22
 
 \section abstract Abstract
 
@@ -75,7 +75,7 @@ page](../../index.html).
 
 When citing GeographicLib, use (adjust the version number and date as
 appropriate)
-- C. F. F. Karney, GeographicLib, Version @PROJECT_VERSION@ (2025-11-06),
+- C. F. F. Karney, GeographicLib, Version @PROJECT_VERSION@ (2026-12-22),
   https://geographiclib.sourceforge.io/C++/@PROJECT_VERSION@
 
 \section contents Contents
@@ -151,8 +151,8 @@ Various \ref utilities are provided with the library.  These illustrate
 the use of the library and are useful in their own right.  This library
 and the utilities have been tested with C++17 compliant versions of g++
 under Linux, with Apple LLVM 7.0.2 under Mac OS X, and with MS Visual
-Studio 15 (2017), 16 (2019), and 17 (2022) compiled for 32 bit and 64
-bit on Windows.
+Studio 15 (2017), 16 (2019), 17 (2022), and 18 (2026) compiled for 32
+bit and 64 bit on Windows.
 
 The section \ref geodesic documents the method of solving the geodesic
 problem.
@@ -229,7 +229,7 @@ make software maintenance simpler
   directory for compiling the code.  In the description here the
   directories are called BUILD and are located in the top-level of the
   source tree.  You might want to use a suffix to denote the type of
-  build, e.g., BUILD-vc14 for Visual Studio 14 (2015), or BUILD-shared
+  build, e.g., BUILD-vc17 for Visual Studio 17 (2022), or BUILD-shared
   for a build which creates a shared library.  The advantages of
   out-of-source builds are:
   - You don't mess up the source tree, so it's easy to "clean up".
@@ -269,7 +269,7 @@ cmake.  Building under cmake depends on whether it is targeting an IDE
 (interactive development environment) or generating Unix-style
 makefiles.  The instructions below have been tested with makefiles and
 g++ on Linux and with the Visual Studio IDE on Windows.  It is known to
-work also for Visual Studio 2017 Build Tools.
+work also for Visual Studio 2019 Build Tools.
 
 Here are the steps to compile and install GeographicLib:
 - Unpack the source, running one of \verbatim
@@ -394,7 +394,7 @@ Here are the steps to compile and install GeographicLib:
   "Build Solution".  If this succeeds, select "RUN_TESTS" to build;
   finally, select "INSTALL" to install (RUN_TESTS and INSTALL are in
   the CMakePredefinedTargets folder).  Alternatively (for example, if
-  you are using the Visual Studio 2017 Build Tools), you run the Visual
+  you are using the Visual Studio 2019 Build Tools), you run the Visual
   Studio compiler from the command line with \verbatim
   cmake --build . --config Release --target ALL_BUILD
   cmake --build . --config Release --target RUN_TESTS
@@ -452,8 +452,8 @@ Binary installers are available for some platforms
 
 Use this method if you only need to use the GeographicLib utilities.
 The header files and static and shared versions of library are also
-provided; these can only be used by Visual Studio 15 2017 or later
-(2019 or 2022) (in either release or debug mode).  However, if
+provided; these can only be used by Visual Studio 16 2019 or later
+(2019, 2022, or 2026) (in either release or debug mode).  However, if
 you plan to use the library, it may be advisable to build it with the
 compiler you are using for your own code using \ref cmake.
 
@@ -478,7 +478,7 @@ will include
 <code>C:/Program FilesGeographicLib-@PROJECT_VERSION@/bin</code>
 where the utilities are installed.  The headers and library are
 installed in the `include/GeographicLib` and `lib` folders.  The libraries
-were built using using Visual Studio 15 2017 in release and debug modes.
+were built using Visual Studio 16 2019 in release and debug modes.
 The utilities were linked against the release-mode shared library.
 
 \subsection binaryinstosx MacOSX
@@ -605,6 +605,8 @@ In order to use GeographicLib from C++ code, you will need to
   in your code.
 - Build your code with cmake.  In brief, the necessary steps are:
   - include in your CMakeLists.txt files \verbatim
+    cmake_minimum_required (VERSION 3.17.0)
+    project (testproject)
     find_package (GeographicLib REQUIRED)
     include_directories (${GeographicLib_INCLUDE_DIRS})
     add_executable (program source1.cpp source2.cpp)
@@ -784,9 +786,15 @@ endif ()
 add_executable (${PROJECT_NAME} example-Geodesic-small.cpp)
 target_link_libraries (${PROJECT_NAME} GeographicLib::GeographicLib)
 \endverbatim
-In this case, the library needs to be specified as
-<code>GeographicLib::GeographicLib</code> instead of
-<code>${GeographicLib_LIBRARIES}</code>
+Use `GIT_TAG release` to get the latest release.  In this case, the
+library needs to be specified as `GeographicLib::GeographicLib` instead
+of `${GeographicLib_LIBRARIES}`.  By default, only the library will be
+built and the `make` target is changed from `libs` to
+`geographiclib-libs` to prevent conflicts with the names of `make`
+targets.  If you want GeographicLib's utility tools to be built also,
+include \verbatim
+set (GEOGRAPHICLIB_BUILD_STANDALONE ON)\endverbatim
+before the `FetchContent_MakeAvailable` command.
 
 The next steps are:
  - Learn about and run the \ref utilities.
@@ -903,12 +911,17 @@ also be used interactively, often with the input supplied via a pipe,
 e.g.,
  - echo 38SMB4488 | GeoConvert -d
 
-Online versions of four of these utilities are provided:
+Online versions of four of these utilities are provided.
+\warning SourceForge will cease supporting this capability
+at some point.  As an alternative, install %GeographicLib and run
+the utilities directly on your computer.
+
  - <a href="https://geographiclib.sourceforge.io/cgi-bin/GeoConvert">GeoConvert</a>
  - <a href="https://geographiclib.sourceforge.io/cgi-bin/GeodSolve">GeodSolve</a>
  - <a href="https://geographiclib.sourceforge.io/cgi-bin/Planimeter">Planimeter</a>
  - <a href="https://geographiclib.sourceforge.io/cgi-bin/GeoidEval">GeoidEval</a>
  - <a href="https://geographiclib.sourceforge.io/cgi-bin/RhumbSolve">RhumbSolve</a>
+ .
 
 <center>
 Back to \ref start.  Forward to \ref organization.  Up to \ref contents.
@@ -2613,7 +2626,7 @@ The contributions to the mean gravity are
 \begin{align}
 \langle \gamma_m \rangle &= \frac{4\pi}A GM, \\
 \langle \gamma_q \rangle &= 0 \quad \text{(as expected)}, \\
-\langle \gamma_r \rangle &= -\frac{4\pi}A \frac{2\omega^2 a^2b}3,\\
+\langle \gamma_r \rangle &= -\frac{4\pi}A \frac{2\omega^2 a^2b}3,
 \end{align}
 \f]
 resulting in
@@ -2739,7 +2752,7 @@ Go to
 
 \section magneticinst Installing the magnetic field models
 
-These magnetic models are available for download from this directoy
+These magnetic models are available for download from this directory
 https://sourceforge.net/projects/geographiclib/files/magnetic-distrib
 <center>
 <table>
@@ -4160,7 +4173,7 @@ condition, \e N is large, should be taken to mean that \f$ N \gg 2^D
   nodes to be processed are put on a priority queue with the nodes most
   likely to contain close points processed first.  Frequently, this allows
   nodes lower down on the priority queue to be skipped.
-- This technique also allows non-exhaustive searchs to be performed (to
+- This technique also allows non-exhaustive searches to be performed (to
   answer questions such as "are there any points within 1km of the query
   point?").
 - When building the tree, the first vantage point is (arbitrarily)
@@ -4206,16 +4219,17 @@ this section, I briefly give Jacobi's solution and illustrate the
 behavior of the geodesics and outline an algorithm for the solution of
 the inverse problem.  Most of the material on this page is now covered
 in more detail in
- - C. F. F. Karney,
-   <a href="https://arxiv.org/abs/2511.01621">
+ - C. F. F. Karney,<br>
+   <a href="https://doi.org/10.1007/s00190-026-02030-3">
    Jacobi's solution for geodesics on a triaxial ellipsoid</a>,<br>
-   Technical Report, SRI International, Nov. 2025.<br>
-   <a href="https://arxiv.org/abs/2511.01621">arxiv:2511.01621</a>
+   J. Geodesy 100(2), 17:1--23 (2026);<br>
+   DOI: <a href="https://doi.org/10.1007/s00190-026-02030-3">
+   10.1007/s00190-026-02030-3</a>.
  .
 See also
  - The wikipedia page,
    <a href="https://en.wikipedia.org/wiki/Geodesics_on_an_ellipsoid#Geodesics_on_a_triaxial_ellipsoid">
-   Geodesics on  a triaxial ellipsoid</a>.
+   Geodesics on a triaxial ellipsoid</a>.
 
 Go to
  - \ref triaxial-coords
@@ -4385,7 +4399,7 @@ given by
  d\omega^2.
 \end{align}
 \f]
-This form for \f$ds\f$ &mdash; with a single mulitplying factor
+This form for \f$ds\f$ &mdash; with a single multiplying factor
 depending on \f$\beta\f$ and \f$\omega\f$ and the coefficient
 multiplying \f$d\beta^2\f$ (resp. \f$d\omega^2\f$) being a function of
 \f$\beta\f$ (resp. \f$\omega\f$) alone &mdash; means that a triaxial
@@ -4869,7 +4883,7 @@ incomplete elliptic integral of the third kind,
 https://dlmf.nist.gov/19.2.E7.  This allows the projection to be
 numerically computed using EllipticFunction::Pi(real phi) const.  The
 origin of the projection is \f$\beta = 0\f$, \f$\omega = \frac12\pi\f$
-(where the scale\f$m = 1\f$); as a result, the projection simply reduces
+(where the scale \f$m = 1\f$); as a result, the projection simply reduces
 to the Mercator projection in both the oblate and prolate limits (see
 \ref jacobi-limiting).  The transformation involving tangents, that
 connects \f$\omega'\f$ to \f$\omega\f$ and \f$\beta'\f$ to \f$\beta\f$,
@@ -4936,14 +4950,14 @@ In particular, if we substitute values appropriate for the earth,
 \begin{align}
 a&=(6378137+35)\,\mathrm m,\\
 b&=(6378137-35)\,\mathrm m,\\
-c&=6356752\,\mathrm m,\\
+c&=6356752\,\mathrm m,
 \end{align}
 \f]
 we have
 \f[
 \begin{align}
 x_0 &= 1.5720928 \times b,\\
-y_0 &= 4.2465810 \times b.\\
+y_0 &= 4.2465810 \times b.
 \end{align}
 \f]
 
@@ -5009,7 +5023,7 @@ and \f$\omega\f$ switched,
 x(\omega) &= b\bigl(\sinh^{-1}\tan\omega'
 + e \tan^{-1}(e\sin\omega')\bigr),\\
 y(\beta) &= b\beta,\\
-m(\beta, \omega) &= \frac1{\cos\omega} \\
+m(\beta, \omega) &= \frac1{\sin\omega} \\
 x_0 &\rightarrow \infty, \\
 y_0 &= \tfrac12\pi b.
 \end{align}
@@ -5019,9 +5033,9 @@ y_0 &= \tfrac12\pi b.
 non-uniform limit depending on the parameter \f$k\f$,
 \f[
 \begin{align}
-  X &= b \sin\omega \sqrt{1 - k^2\sin^2\beta}, \\
-  Y &= b \cos\omega \cos\beta, \\
-  Z &= b \sin\beta \sqrt{1 - k'^2\sin^2\omega}.
+  X &= b \cos\omega \sqrt{1 - k^2\sin^2\beta}, \\
+  Y &= b \cos\beta \sin\omega, \\
+  Z &= b \sin\beta \sqrt{1 - k'^2\cos^2\omega}.
 \end{align}
 \f]
 Using https://dlmf.nist.gov/19.6.E13 the projection can be expressed as
@@ -5029,13 +5043,13 @@ Using https://dlmf.nist.gov/19.6.E13 the projection can be expressed as
 \begin{align}
 x(\omega) &= bF(\omega - \pi/2, k'), \\
 y(\beta) &= bF(\beta, k), \\
-m(\beta, \omega) &= \frac1{\sqrt{k'^2\cos^2\omega + k^2\cos^2\beta}}, \\
+m(\beta, \omega) &= \frac1{\sqrt{k^2\cos^2\beta + k'^2\sin^2\omega}}, \\
 x_0 &= bK(k'), \\
 y_0 &= bK(k),
 \end{align}
 \f]
 where \f$F(\phi,k)\f$ and \f$K(k)\f$ are incomplete and complete
-elliptic integral of the first kind, https://dlmf.nist.gov/19.2.E4 and
+elliptic integrals of the first kind, https://dlmf.nist.gov/19.2.E4 and
 https://dlmf.nist.gov/19.2.E8.
 Obtaining the limit of a sphere via an oblate (resp. prolate) ellipsoid
 corresponds to setting \f$k = 1\f$ (resp. \f$k
@@ -5242,7 +5256,7 @@ are defined in terms of the geographical latitude \f$\phi\f$ by
 \f[
 \begin{align}
  \frac{d\psi}{d\phi} &= \frac{\rho}R, \\
- \frac{d\mu}{d\phi}  &= \frac{\pi}{2M}\rho, \\
+ \frac{d\mu}{d\phi}  &= \frac{\pi}{2M}\rho,
 \end{align}
 \f]
 where \f$\rho\f$ is the meridional radius of curvature, \f$R =
@@ -5796,7 +5810,7 @@ and to integrate this to give
 \sin\xi &= Q'(\phi) = -\sum_{l=0} (2l+1) Q_l \sin((2l+1)\phi),\\
 Q(\phi) &= \sum_{l=0} Q_l \cos((2l+1)\phi), \\
 S_{12} &= c^2\lambda_{12}
-\frac{Q(\phi_2) - Q(\phi_1)}{\phi_{12}}, \\
+\frac{Q(\phi_2) - Q(\phi_1)}{\phi_{12}},
 \end{align}
 \f]
 where \f$Q_l = O(n^l)\f$ is a series in \f$n\f$.  Here is the series
@@ -6831,8 +6845,7 @@ This choice of expansion parameter results in expansions in which half
 the coefficients vanish for all relations between &phi;, &beta;,
 &theta;, and &mu;.  In addition, the expansions converge for |<i>n</i>|
 &lt; 1 or <i>b</i>/<i>a</i> &isin; (0,&nbsp;&infin;).  These expansions
-were obtained with the the maxima code, <a
-href="auxlat.mac">auxlat.mac</a>.
+were obtained with the Maxima code, <a href="auxlat.mac">auxlat.mac</a>.
 
 Adams (1921) uses the eccentricity squared <i>e</i><sup>2</sup> as the
 expansion parameter, but the resulting series only converge for
@@ -6922,7 +6935,7 @@ out to 4th order in <i>n</i>:
 +\bigl(\frac{5}{16}n^{2}-\frac{5}{96}n^{4}\bigr)\sin 4\mu
 +\frac{1}{32}n^{3}\sin 6\mu
 +\frac{283}{1536}n^{4}\sin 8\mu
-+\ldots\\
++\ldots
 \end{align}
 \f]
 
@@ -7019,7 +7032,7 @@ to 3rd order in <i>n</i>:
 -\bigl(\frac{2}{3}n-\frac{34}{45}n^{2}+\frac{88}{315}n^{3}\bigr)\sin 2\xi
 +\bigl(\frac{1}{45}n^{2}-\frac{184}{945}n^{3}\bigr)\sin 4\xi
 -\frac{106}{2835}n^{3}\sin 6\xi
--\ldots\\
+-\ldots
 \end{align}
 \f]
 
@@ -7496,7 +7509,7 @@ Here's what you should know:
    - <a href="http://www.holoborodko.com/pavel/mpfr"> MPFR C++</a>
      (version 3.7.1 or later),
    - a compiler which supports the explicit cast operator (e.g., g++ 4.5
-     or later, Visual Studio 12 2013 or later).
+     or later, Visual Studio 14 2015 or later).
    .
    Setting <code>GEOGRAPHICLIB_PRECISION</code> to a value larger than 5
    uses mpfr::mpreal in "fixed precision" mode.  This requires pull
@@ -7672,9 +7685,9 @@ The following steps needed to be taken
        constructor was called.
      - Some simple static real arrays (e.g., the interpolating stencils
        for Geoid) were changed into integer arrays.
-     - Some static variables where converted to static functions similar
+     - Some static variables were converted to static functions similar
        to the definition of pi() above.
-     - All the static instances of classes where converted as follows
+     - All the static instances of classes were converted as follows
        \code
        // declaration
        static const Geodesic WGS84;
@@ -7761,6 +7774,53 @@ of the
 git repository for GeographicLib</a>.
 
 \if SKIP
+ - DEFERRED so version 2.8 is bug fix only:
+   - Introduce Math::cmplx.
+   - Move the Newton solver Trigfun::root to public interface.
+   - Minor improvements to Triaxial::Conformal3
+     - Added const versions of Triaxial::Conformal3::t() and
+       Triaxial::Conformal3::s().  The non-const versions are retained
+       in order not to force a change in the major version of the
+       library.  They will be removed in due course.
+   - Changes to EllipticFunction:
+     - Minor improvement to EllipticFunction::am functions.
+     - EllipticFunction::RF(\e x, \e y, \e z) with one argument zero now
+       call the two-argument version.  This is the existing behavior for
+       EllipticFunction::RG(\e x, \e y, \e z).
+     - EllipticFunction::RF(\e x, \e y, \e z) with two arguments the
+       same now calls EllipticFunction::RC.
+     - EllipticFunction::RJ(\e x, \e y, \e z, \e p) with on \e x, \e y,
+       \e z equal to \e p the same now calls RD.
+     - EllipticFunction::RJ(\e x, \e y, \e z, \e p) with \e x, \e y, \e
+       z real and \e p negative is now treated via Carlson eq. 2.26.
+       (Previously it returned NaN.)
+     - EllipticFunction::RG(\e x, \e y, \e z) with more than two of \e
+       x, \e y, \e z zero is now treated via Carlson top of p. 21.
+       (Previously it returned NaN.)
+     - The cases of EllipticFunction::RD(\e x, \e y, \e z) with \e x or
+       \e y zero is now treated specially via Carlson eqs. 2.40 - 2.41.
+       (These already returned the correct results.)
+     - Add Piinv(real phi).  This is modeled after the implementation of
+       a private function in Trixial::Conformal3.
+     - Complex versions of EllipticFunction::RF, EllipticFunction::RC,
+       EllipticFunction::RG, EllipticFunction::RJ, and
+       EllipticFunction::RD.  Of these, only EllipticFunction::RC needed
+       a fresh implementation.
+     - Complex versions of EllipticFunction::E(phi),
+       EllipticFunction::E(sn, cn, dn), EllipticFunction::Delta(sn, cn).
+       The modulus squared <i>k</i><sup>2</sup> and parameter
+       &alpha;<sup>2</sup> used in the constructor for EllipticFunction
+       are restricted to being real.
+     - TODO: Eliminate internal functions RFt etc.
+   - TODO: Include DISTANCE_IN in Geodesic::STANDARD.
+
+ - NEXT non backward compatible update
+   - Remove non-const Triaxial::Conformal3::t() and
+     Triaxial::Conformal3::s().
+   - Use template functions for EllipticFunction::RF and friends.
+   - InverseFlattening()
+   - PolygonAresExact.
+   .
  - TODO: Planned updates
    - Change templating in PolygonArea so that the AddPoint and AddEdge
      methods are templated instead of the class itself.  This would
@@ -7775,7 +7835,7 @@ git repository for GeographicLib</a>.
      Geodesic::Line points to GeodesicLine.
    - Check Geocentric::Reverse for accuracy for extreme ellipsoids, \e e
      &gt; 1/sqrt(2).
-   - Check Visual Studo "code analysis" results (from Analize VS
+   - Check Visual Studio "code analysis" results (from Analyze VS
      menu).  Probably an awful lot of false positives.
    - Add Math routine for Clenshaw summation; and maybe AuxiliaryLatitude
      class for conversions via the series?
@@ -7783,8 +7843,54 @@ git repository for GeographicLib</a>.
      allowing larger buckets on construction or by just do additional
      splits as necessary).
    - Improve documentation for Intersect class + tool to treat case of
-     equally close intersectons.
+     equally close intersections.
 \endif
+
+ - <a href="https://geographiclib.sourceforge.io/C++/2.8">Version 2.8</a>
+   (released 2026-12-22)
+   - Fix Geodesic::Inverse bug where the error in \e s12 was about 0.2
+     mm for some nearly antipodal points within a few pm of the equator
+     (found by Gregory Constantine).
+   - Fix sign bug in AlbersEqualArea::Forward (found by mapprehension).
+   - Fix bug in Math::tauf for prolate ellipsoids.  Also Math::tauf now
+     preserves the sign of 0.
+   - Fix <a href="Cart3Convert.1.html">Cart3Convert</a> to allow
+     latitude = nan for geodetic coordinates.
+   - Constructing TransverseMercator with \e exact = true and \e f &le;
+     0 switches to \e exact = false.  (The exact treatment provided by
+     TransverseMercatorExact only works for \e f > 0.  However the
+     series method is exact for \e f = 0, so \e exact = true gives an
+     exact treatment for \e f &ge; 0.)
+   - In DMS::Decode allow U+25e6 = white bullet as a degree symbol.
+   - Accuracy improvements to two private functions in
+     Triaxial::Conformal3.
+   - When %GeographicLib is incorporated into a CMake project via
+     `FetchContent`, only the C++ library is built (and not the utility
+     tools), unless `GEOGRAPHICLIB_BUILD_STANDALONE` is set.  (Thanks to
+     Holden Ramsey.)
+   - Fix the example in the man page for <a href="Geod3Solve.1.html">
+     Geod3Solve</a>.  (The longitude of the major axis was wrong and the
+     conversion from biaxial to triaxial coordinates was skipped.)
+   - `make exampleprograms` now applies the current configuration to the
+     build.
+   - Visual Studio 18 (2026) is now supported (this requires cmake
+     version 4.2.0 or later).  Binary installers for Windows now use
+     Visual Studio 16 (2019).  Visual Studio 15 (2017) is no longer
+     actively supported (but should still work OK).
+   - <b>WARNING:</b> SourceForge will, at some point, stop supporting
+     the infrastructure that enables the online versions of
+     <a href="https://geographiclib.sourceforge.io/cgi-bin/GeoConvert">
+     GeoConvert</a>,
+     <a href="https://geographiclib.sourceforge.io/cgi-bin/GeodSolve">
+     GeodSolve</a>,
+     <a href="https://geographiclib.sourceforge.io/cgi-bin/Planimeter">
+     Planimeter</a>,
+     <a href="https://geographiclib.sourceforge.io/cgi-bin/GeoidEval">
+     GeoidEval</a>, and
+     <a href="https://geographiclib.sourceforge.io/cgi-bin/RhumbSolve">
+     RhumbSolve</a>.
+     As an alternative, install GeographicLib and run the utilities
+     directly on your computer.
 
  - <a href="https://geographiclib.sourceforge.io/C++/2.7">Version 2.7</a>
    (released 2025-11-06)
@@ -7795,9 +7901,9 @@ git repository for GeographicLib</a>.
      - Triaxial::Cartesian3::carttocart2 sometimes returned the wrong
        result in the interior of the ellipsoid with \e Z = 0.
    - Cite the paper covering some of the triaxial classes
-     <a href="https://arxiv.org/abs/2511.01621"> Jacobi's solution for
-     geodesics on a triaxial ellipsoid</a>.
-   - Minor documenation fixes.
+     <a href="https://doi.org/10.1007/s00190-026-02030-3"> Jacobi's
+     solution for geodesics on a triaxial ellipsoid</a>.
+   - Minor documentation fixes.
 
  - <a href="https://geographiclib.sourceforge.io/C++/2.6">Version 2.6</a>
    (released 2025-09-30)
@@ -7852,11 +7958,13 @@ git repository for GeographicLib</a>.
 
  - <a href="https://geographiclib.sourceforge.io/C++/2.5.2">Version 2.5.2</a>
    (released 2025-08-22)
-   - Fix potential buffer overflow in DMS.  Upgrading from earlier
-     versions is <b>strongly</b> recommended.  If upgrading is not
-     possible, avoid processing untrusted or malformed inputs and run
-     programs linked to the library with restricted privileges.  Thanks
-     to Rosario Matteo Grammatico for finding this vulnerability.
+   - Fix potential buffer overflow in DMS; see
+     <a href="https://nvd.nist.gov/vuln/detail/CVE-2025-60751">
+     CVE-2025-60751</a>.  Upgrading from earlier versions is
+     <b>strongly</b> recommended.  If upgrading is not possible, avoid
+     processing untrusted or malformed inputs and run programs linked to
+     the library with restricted privileges.  Thanks to Rosario Matteo
+     Grammatico for finding this vulnerability.
 
  - <a href="https://geographiclib.sourceforge.io/C++/2.5.1">Version 2.5.1</a>
    (released 2025-08-20)
@@ -7892,7 +8000,7 @@ git repository for GeographicLib</a>.
      integration with Qt projects).
    - With GEOGRAPHICLIB_PRECISION > 2, Utility::readarray interprets
      doubles in external file as approximations to an exact decimal
-     number.  See the documentaion of this routine for details.
+     number.  See the documentation of this routine for details.
 
  - <a href="https://geographiclib.sourceforge.io/C++/2.4">Version 2.4</a>
    (released 2024-07-14)
@@ -7916,8 +8024,8 @@ git repository for GeographicLib</a>.
        testprograms test</code>.
      - added a target <code>libs</code> to build only the static and/or
        shared libraries.
-     - document the use of CMake's FetchContent as an alternative to
-       find_package.
+     - document the use of CMake's `FetchContent` as an alternative to
+       `find_package`.
      - stop requiring that `CMAKE_CROSSCOMPILING` match with
        `find_package(GeographicLib)`.
    - Internal code changes
@@ -7961,7 +8069,7 @@ git repository for GeographicLib</a>.
        AlbersEqualArea and TransverseMercator. (As of version 2.2,
        Ellipsoid uses the AuxLatitude class for this functionality.)
      - Small change in EllipticFunction to speed up the default
-       contructor.
+       constructor.
      - Remove workaround for boost 1.76 with enums (not needed for boost
        1.78).
      - Remove unused header from NearestNeighbor.
@@ -7980,11 +8088,11 @@ git repository for GeographicLib</a>.
        series expansions valid for |<i>f</i>| &lt; 0.01; \e exact = true
        uses exact equations for the course of the rhumb line and an
        accurate DFT fit for the area computation;
-     - the <a href="RhumbSolve.1.html">RhumbSolve(1)</a> utiity accepts
-       the u to unroll the longitudes for the results of direct
+     - the <a href="RhumbSolve.1.html">RhumbSolve(1)</a> utility accepts
+       the -u to unroll the longitudes for the results of direct
        calculations;
      - rhumb lines which include a pole as one of the endpoints are
-       treated properly (previously point at the pole were moved
+       treated properly (previously points at the pole were moved
        slightly away from the pole);
      - this treatment of rhumb areas is described in
        <a href="https://doi.org/10.1007/s11200-024-0709-z">The area of
@@ -8000,7 +8108,7 @@ git repository for GeographicLib</a>.
      removed.
    - Add AuxAngle and AuxLatitude classes to perform accurate
      conversions between auxiliary latitudes.  The Ellipsoid class has
-     been mostly reimplimented in terms of the AuxLatitude class.  The
+     been mostly reimplemented in terms of the AuxLatitude class.  The
      DAuxLatitude class computes the divides differences of auxiliary
      latitude. and implements additional divided difference formulas
      needed by Rhumb.
@@ -8014,7 +8122,7 @@ git repository for GeographicLib</a>.
    - Add definite integral overload for DST::integral.  This is used in
      GeodesicExact.
    - Add example code <code>examples/AuxLatitude.[hc]pp</code>
-     implementating the AuxAngle and AuxLatitude classes.  These classes
+     implementing the AuxAngle and AuxLatitude classes.  These classes
      implement the methods documented in the paper
      <a href="https://doi.org/10.1080/00396265.2023.2217604">On auxiliary
      latitudes</a>.  They are <b>not</b> part of GeographicLib.  See
@@ -8178,7 +8286,7 @@ git repository for GeographicLib</a>.
      packages; see DMS::Decode.
    - Fix bug in cgi-bin argument processing which causes "+" to be
      misinterpreted.
-   - Required minium version of CMake is now 3.7.0 (released
+   - Required minimum version of CMake is now 3.7.0 (released
      2016-11-11).  This is to work around a bug in find_package for
      cmake 3.4 and 3.5.
    .
@@ -8204,13 +8312,13 @@ git repository for GeographicLib</a>.
        the pole encirclings wrong.
      - Fix typo in JavaScript implementation which affected unsigned
        areas.
-     - Adding edges to a polygon counted pole encirclings inconsistent
-       with the way the adding point counted them.  This might have
+     - Adding edges to a polygon counted pole encirclings inconsistently
+       with the way the added point counted them.  This might have
        caused an incorrect result if a polygon vertex had longitude = 0.
        This affected all implementations except Fortran and MATLAB).
      - GARS::Forward: fix BUG in handling of longitude = &plusmn;180&deg;.
      - Fix bug in Rhumb class and
-       <a href="RhumbSolve.1.html">RhumbSolve(1)</a> utiity which caused
+       <a href="RhumbSolve.1.html">RhumbSolve(1)</a> utility which caused
        incorrect area to be reported if an endpoint is at a pole.
        Thanks to Natalia Sabourova for reporting this.
      - Fix bug in MATLAB routine mgrs_inv which resulted in incorrect
@@ -8275,7 +8383,7 @@ git repository for GeographicLib</a>.
        default.
      - Add support for Intel compiler (for C++, C, Fortran).  This
        entails supplying the <code>-fp-model precise</code> flag to
-       prevent the compiler from incorrectly simplying <code>(a + b) +
+       prevent the compiler from incorrectly simplifying <code>(a + b) +
        c</code> and <code>0.0 + x</code>.
    - Add version 2 of the World Magnetic Model 2015, wmm2015v2.  This
      is now the default magnetic model for
@@ -8693,7 +8801,7 @@ git repository for GeographicLib</a>.
        GeodSolve</a> now offers an option to unroll the longitude.
      - To support these changes DMS::DecodeLatLon no longer reduces the
        longitude to the range [&minus;180&deg;, 180&deg;) and
-       Math::AngRound now coverts &minus;0 to +0.
+       Math::AngRound now converts &minus;0 to +0.
    - Add Math::polyval (also to C, Java, JavaScript, Fortran, Python
      versions of the library; this is a built-in function for
      MATLAB/Octave).  This evaluates a polynomial using Horner's method.

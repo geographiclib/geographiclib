@@ -2,7 +2,7 @@
  * \file AlbersEqualArea.cpp
  * \brief Implementation for GeographicLib::AlbersEqualArea class
  *
- * Copyright (c) Charles Karney (2010-2022) <karney@alum.mit.edu> and licensed
+ * Copyright (c) Charles Karney (2010-2026) <karney@alum.mit.edu> and licensed
  * under the MIT/X11 License.  For more information, see
  * https://geographiclib.sourceforge.io/
  **********************************************************************/
@@ -225,7 +225,7 @@ namespace GeographicLib {
         // Now
         // qZ-q0 = (1+e2*sphi0)*(1-sphi0)/(1-e2*sphi0^2) +
         //         (1-e2)*atanhee((1-sphi0)/(1-e2*sphi0))
-        // In limit sphi0 -> 1, qZ-q0 -> 2*(1-sphi0)/(1-e2), so wrte
+        // In limit sphi0 -> 1, qZ-q0 -> 2*(1-sphi0)/(1-e2), so write
         // qZ-q0 = 2*(1-sphi0)/(1-e2) + A + B
         // A = (1-sphi0)*( (1+e2*sphi0)/(1-e2*sphi0^2) - (1+e2)/(1-e2) )
         //   = -e2 *(1-sphi0)^2 * (2+(1+e2)*sphi0) / ((1-e2)*(1-e2*sphi0^2))
@@ -498,7 +498,7 @@ namespace GeographicLib {
     lon = Math::AngDiff(lon0, lon);
     lat *= _sign;
     real sphi, cphi;
-    Math::sincosd(Math::LatFix(lat) * _sign, sphi, cphi);
+    Math::sincosd(Math::LatFix(lat), sphi, cphi);
     cphi = fmax(epsx_, cphi);
     real
       lam = lon * Math::degree(),

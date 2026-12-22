@@ -2,7 +2,7 @@
  * \file Math.cpp
  * \brief Implementation for GeographicLib::Math class
  *
- * Copyright (c) Charles Karney (2015-2024) <karney@alum.mit.edu> and licensed
+ * Copyright (c) Charles Karney (2015-2026) <karney@alum.mit.edu> and licensed
  * under the MIT/X11 License.  For more information, see
  * https://geographiclib.sourceforge.io/
  **********************************************************************/
@@ -68,10 +68,12 @@ namespace GeographicLib {
 
   template<typename T> T Math::AngNormalize(T x) {
     T y = remainder(x, T(td));
-#if GEOGRAPHICLIB_PRECISION == 4
+#if GEOGRAPHICLIB_PRECISION == 4 && BOOST_VERSION < 109000
     // boost-quadmath doesn't set the sign of 0 correctly, see
     // https://github.com/boostorg/multiprecision/issues/426
-    // Fixed by https://github.com/boostorg/multiprecision/pull/428
+    // Fixed by
+    //   Ensure remainder has correct sign when the result is zero
+    //   https://github.com/boostorg/multiprecision/pull/428
     if (y == 0) y = copysign(y, x);
 #endif
     return fabs(y) == T(hd) ? copysign(T(hd), x) : y;
@@ -253,7 +255,7 @@ namespace GeographicLib {
     // min iterations = 1, max iterations = 2; mean = 1.95
     static const T tol = sqrt(numeric_limits<T>::epsilon()) / 10;
     static const T taumax = 2 / sqrt(numeric_limits<T>::epsilon());
-    T e2m = 1 - sq(es),
+    T e2m = 1 - copysign(sq(es), es),
       // To lowest order in e^2, taup = (1 - e^2) * tau = _e2m * tau; so use
       // tau = taup/e2m as a starting guess. Only 1 iteration is needed for
       // |lat| < 3.35 deg, otherwise 2 iterations are needed.  If, instead, tau
@@ -263,11 +265,12 @@ namespace GeographicLib {
       // For large tau, taup = exp(-es*atanh(es)) * tau.  Use this as for the
       // initial guess for |taup| > 70 (approx |phi| > 89deg).  Then for
       // sufficiently large tau (such that sqrt(1+tau^2) = |tau|), we can exit
-      // with the intial guess and avoid overflow problems.  This also reduces
+      // with the initial guess and avoid overflow problems.  This also reduces
       // the mean number of iterations slightly from 1.963 to 1.954.
       tau = fabs(taup) > 70 ? taup * exp(eatanhe(T(1), es)) : taup/e2m,
       stol = tol * fmax(T(1), fabs(taup));
-    if (!(fabs(tau) < taumax)) return tau; // handles +/-inf and nan
+    if (tau == 0 || !(fabs(tau) < taumax))
+      return tau; // handles +/-inf and nan
     for (int i = 0;
          i < numit ||
            GEOGRAPHICLIB_PANIC("Convergence failure in Math::tauf");
@@ -283,10 +286,11 @@ namespace GeographicLib {
   }
 
   template<typename T> T Math::hypot3(T x, T y, T z) {
-#if GEOGRAPHICLIB_PRECISION == 4
+#if GEOGRAPHICLIB_PRECISION == 4 && BOOST_VERSION < 109100
     // Boost implementation is given by
+    //   Add three arg hypot to special functions
     //   https://github.com/boostorg/math/pull/1318
-    // might make its way into 1.90 or later
+    // which will be included in 1.91
     return hypot(hypot(x, y), z);
 #else
     return hypot(x, y, z);

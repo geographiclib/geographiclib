@@ -2,7 +2,7 @@
  * \file Geodesic.cpp
  * \brief Implementation for GeographicLib::Geodesic class
  *
- * Copyright (c) Charles Karney (2009-2025) <karney@alum.mit.edu> and licensed
+ * Copyright (c) Charles Karney (2009-2026) <karney@alum.mit.edu> and licensed
  * under the MIT/X11 License.  For more information, see
  * https://geographiclib.sourceforge.io/
  *
@@ -28,6 +28,7 @@
 
 #include <GeographicLib/Geodesic.hpp>
 #include <GeographicLib/GeodesicLine.hpp>
+#include <iostream>
 
 #if defined(_MSC_VER)
 // Squelch warnings about potentially uninitialized local variables
@@ -39,7 +40,7 @@ namespace GeographicLib {
   using namespace std;
 
   Geodesic::Geodesic(real a, real f, bool exact)
-    : maxit2_(maxit1_ + Math::digits() + 10)
+    : maxit2_(maxit1_ + Math::digits() + 15)
       // Underflow guard.  We require
       //   tiny_ * epsilon() > 0
       //   tiny_ + epsilon() == epsilon()
@@ -48,10 +49,11 @@ namespace GeographicLib {
       // Increase multiplier in defn of tol1_ from 100 to 200 to fix inverse
       // case 52.784459512564 0 -52.784459512563990912 179.634407464943777557
       // which otherwise failed for Visual Studio 10 (Release and Debug)
-    , tol1_(200 * tol0_)
+      // Revert to a multiplier of 100 because VS 10 is no longer supported.
+    , tol1_(100 * tol0_)
     , tol2_(sqrt(tol0_))
-    , tolb_(tol0_)              // Check on bisection interval
-    , xthresh_(1000 * tol2_)
+    , tolb_(tol0_/32768)        // Check on bisection interval
+    , xthresh_(10 * tol0_)
     , _a(a)
     , _f(f)
     , _exact(exact)
@@ -215,7 +217,9 @@ namespace GeographicLib {
     // check, e.g., on verifying quadrants in atan2.  In addition, this
     // enforces some symmetries in the results returned.
 
-    real sbet1, cbet1, sbet2, cbet2, s12x, m12x = Math::NaN();
+    real sbet1 = Math::NaN(), cbet1 = Math::NaN(),
+      sbet2 = Math::NaN(), cbet2 = Math::NaN(),
+      s12x = Math::NaN(), m12x = Math::NaN();
 
     Math::sincosd(lat1, sbet1, cbet1); sbet1 *= _f1;
     // Ensure cbet1 = +epsilon at poles; doing the fix on beta means that sig12

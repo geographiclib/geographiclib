@@ -2,7 +2,7 @@
  * \file GeodesicExact.cpp
  * \brief Implementation for GeographicLib::GeodesicExact class
  *
- * Copyright (c) Charles Karney (2012-2025) <karney@alum.mit.edu> and licensed
+ * Copyright (c) Charles Karney (2012-2026) <karney@alum.mit.edu> and licensed
  * under the MIT/X11 License.  For more information, see
  * https://geographiclib.sourceforge.io/
  *
@@ -40,19 +40,16 @@ namespace GeographicLib {
   using namespace std;
 
   GeodesicExact::GeodesicExact(real a, real f)
-    : maxit2_(maxit1_ + Math::digits() + 10)
+    : maxit2_(maxit1_ + Math::digits() + 15)
       // Underflow guard.  We require
       //   tiny_ * epsilon() > 0
       //   tiny_ + epsilon() == epsilon()
     , tiny_(sqrt(numeric_limits<real>::min()))
     , tol0_(numeric_limits<real>::epsilon())
-      // Increase multiplier in defn of tol1_ from 100 to 200 to fix inverse
-      // case 52.784459512564 0 -52.784459512563990912 179.634407464943777557
-      // which otherwise failed for Visual Studio 10 (Release and Debug)
-    , tol1_(200 * tol0_)
+    , tol1_(100 * tol0_)
     , tol2_(sqrt(tol0_))
-    , tolb_(tol0_)              // Check on bisection interval
-    , xthresh_(1000 * tol2_)
+    , tolb_(tol0_/32768)        // Check on bisection interval
+    , xthresh_(10 * tol0_)
     , _a(a)
     , _f(f)
     , _f1(1 - _f)
@@ -314,7 +311,7 @@ namespace GeographicLib {
     // }
     //
     // A couple of changes have been made: (1) the decrease in N for float and
-    // n > 0.97 has been removed; (2) entrys of n=+/-1 have been included
+    // n > 0.97 has been removed; (2) entries of n=+/-1 have been included
     // (incrementing the previous code value by 1).
 #if GEOGRAPHICLIB_PRECISION == 1
     static const unsigned char narr[2*ndiv+1] = {
@@ -488,7 +485,9 @@ namespace GeographicLib {
     // check, e.g., on verifying quadrants in atan2.  In addition, this
     // enforces some symmetries in the results returned.
 
-    real sbet1, cbet1, sbet2, cbet2, s12x, m12x = Math::NaN();
+    real sbet1 = Math::NaN(), cbet1 = Math::NaN(),
+      sbet2 = Math::NaN(), cbet2 = Math::NaN(),
+      s12x = Math::NaN(), m12x = Math::NaN();
     // Initialize for the meridian.  No longitude calculation is done in this
     // case to let the parameter default to 0.
     EllipticFunction E(-_ep2);

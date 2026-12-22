@@ -9,7 +9,7 @@ int usage(int retval, bool brief) {
 "For full documentation type:\n"
 "    TransverseMercatorProj --help\n"
 "or visit:\n"
-"    https://geographiclib.sourceforge.io/C++/2.7/TransverseMercatorProj.1.html\n";
+"    https://geographiclib.sourceforge.io/C++/2.8/TransverseMercatorProj.1.html\n";
   else
     ( retval ? std::cerr : std::cout ) << "Man page:\n"
 "\n"
@@ -38,9 +38,11 @@ int usage(int retval, bool brief) {
 "\n"
 "OPTIONS\n"
 "       -s  use the sixth-order Krueger series approximation to the transverse\n"
-"           Mercator projection instead of the exact projection.\n"
+"           Mercator projection instead of the exact projection.  This is the\n"
+"           default for prolate ellipsoids.\n"
 "\n"
-"       -t  use the exact algorithm with the \"EXTENDED DOMAIN\".\n"
+"       -t  use the exact algorithm with the \"EXTENDED DOMAIN\".  This is the\n"
+"           ignored for prolate ellipsoids.\n"
 "\n"
 "       -l lon0\n"
 "           specify the longitude of origin lon0 (degrees, default 0).\n"
@@ -57,8 +59,7 @@ int usage(int retval, bool brief) {
 "           flattening, f.  Setting f = 0 results in a sphere.  Specify f < 0\n"
 "           for a prolate ellipsoid.  A simple fraction, e.g., 1/297, is\n"
 "           allowed for f.  By default, the WGS84 ellipsoid is used, a =\n"
-"           6378137 m, f = 1/298.257223563.  If the exact algorithm is used, f\n"
-"           must be positive.\n"
+"           6378137 m, f = 1/298.257223563.\n"
 "\n"
 "       -w  on input and output, longitude precedes latitude (except that on\n"
 "           input this can be overridden by a hemisphere designator, N, S, E,\n"

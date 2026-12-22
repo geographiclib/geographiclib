@@ -12,6 +12,7 @@
 
 #include <GeographicLib/Constants.hpp>
 #include <GeographicLib/TransverseMercatorExact.hpp>
+#include <complex>
 
 #if !defined(GEOGRAPHICLIB_TRANSVERSEMERCATOR_ORDER)
 /**
@@ -94,6 +95,8 @@ namespace GeographicLib {
   class GEOGRAPHICLIB_EXPORT TransverseMercator {
   private:
     typedef Math::real real;
+    typedef std::complex<Math::real> cmplx;
+    // typedef Math::cmplx cmplx;
     static const int maxpow_ = GEOGRAPHICLIB_TRANSVERSEMERCATOR_ORDER;
     static const int numit_ = 5;
     real _a, _f, _k0;
@@ -121,6 +124,12 @@ namespace GeographicLib {
      * With \e exact = true, this class delegates the calculations to the
      * TransverseMercatorExact classes which compute the projection in terms of
      * elliptic functions.
+     *
+     * \note The exact formulation is only available for \e f &ge; 0.  If \e f
+     * &lt; 0, \e exact is internally set to false and the series method is
+     * used.  (In reality, TransverseMercatorExact requires \e f &gt; 0.
+     * However since the series method is exact for \e f = 0, the exact
+     * treatment is provided for \e f &ge; 0.)
      **********************************************************************/
     TransverseMercator(real a, real f, real k0,
                        bool exact = false, bool extendp = false);

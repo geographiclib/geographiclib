@@ -172,19 +172,18 @@
 
 <p>Route from JFK Airport to Singapore Changi Airport on a triaxial ellipsoid:</p>
 
-<pre><code>echo 40:38:23N 073:46:44W-19.43W X 01:21:33N 103:59:22E-19.43W |
-  tr X &#39;\n&#39; |
-  tools/Cart3Convert -G | tools/Cart3Convert -E -r | tr &#39;\n&#39; &#39; &#39; |
-  tools/Geod3Solve -i -: -p 0
-=&gt; 003:15:05.9 177:27:09.0 15339505</code></pre>
+<pre><code>echo 40:38:23N 073:46:44W-14.93W X 01:21:33N 103:59:22E-14.93W |
+  tr X &#39;\n&#39; | sed &#39;s/$/ 0/&#39; | CartConvert | Cart3Convert -E -r |
+  tr &#39;\n&#39; &#39; &#39; | Geod3Solve -i -: -p 0
+=&gt; 003:12:53.3 177:29:00.3 15347609</code></pre>
 
-<p>The steps here are shift for longitude of major axis (-19.43d), convert to geocentric for biaxial Earth, convert to ellipsoidal for triaxial Earth, compute geodesic distance.</p>
+<p>The steps here are shift for longitude of major axis (-14.93d), convert to geocentric for the biaxial Earth, convert to ellipsoidal for triaxial Earth, compute geodesic distance. Note that the resulting directions are relative to the triaxial coordinates; additional calls to Cart3Convert could be made to convert these to directions on the biaxial Earth.</p>
 
 <h1 id="SEE-ALSO">SEE ALSO</h1>
 
 <p>Cart3Convert(1).</p>
 
-<p>The algorithms are described in C. F. F. Karney, <i>Jacobi&#39;s solution for geodesics on a triaxial ellipsoid</i>, Technical Report, SRI International, Nov. 2025, <a href="https://arxiv.org/abs/2511.01621">https://arxiv.org/abs/2511.01621</a>.</p>
+<p>The algorithms are described in C. F. F. Karney, <i>Jacobi&#39;s solution for geodesics on a triaxial ellipsoid</i>, J. Geodesy 100, 17:1-23 (2026); DOI: <a href="https://doi.org/10.1007/s00190-026-02030-3">https://doi.org/10.1007/s00190-026-02030-3</a>.</p>
 
 <p>The Wikipedia page, Geodesics on an ellipsoid, <a href="https://en.wikipedia.org/wiki/Geodesics_on_an_ellipsoid">https://en.wikipedia.org/wiki/Geodesics_on_an_ellipsoid</a>.</p>
 

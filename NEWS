@@ -4,7 +4,58 @@ For more information, see
 
     https://geographiclib.sourceforge.io/C++/doc/
 
-The current version of the library is 2.6.
+The current version of the library is 2.8.
+
+Changes between 2.8 (released 2026-12-22) and 2.7 versions:
+
+   * Fix Geodesic::Inverse bug where the error in s12 was about 0.2 mm
+     for some nearly antipodal points within a few pm of the equator
+     (found by Gregory Constantine).
+
+   * Fix sign bug in AlbersEqualArea::Forward (found by mapprehension).
+
+   * Fix bug in Math::tauf for prolate ellipsoids.  Also Math::tauf now
+     preserves the sign of 0.
+
+   * Fix Cart3Convert to allow latitude = nan for geodetic coordinates.
+
+   * Constructing TransverseMercator with exact = true and f <= 0
+     switches to exact = false.  (The exact treatment only works for f >
+     0.)
+
+   * Constructing TransverseMercator with exact = true and f <= 0
+     switches to exact = false.  (The exact treatment provided by
+     TransverseMercatorExact only works for f > 0.  However the series
+     method is exact for f = 0, so exact = true gives an exact
+     treatment for f >= 0.)
+
+   * In DMS::Decode allow U+25e6 = white bullet as a degree symbol.
+
+   * Accuracy improvements to two private functions in
+     Triaxial::Conformal3.
+
+   * When GeographicLib is incorporated into a CMake project via
+     FetchContent, only the C++ library is built (and not the utility
+     tools), unless GEOGRAPHICLIB_BUILD_STANDALONE is set.  (Thanks to
+     Holden Ramsey.)
+
+   * Fix the example in the man page for Geod3Solve.  (The longitude of
+     the major axis was wrong and the conversion from biaxial to
+     triaxial coordinates was skipped.)
+
+   * make exampleprograms now applies the current configuration to the
+     build.
+
+   * Visual Studio 18 (2026) is now supported (this requires cmake
+     version 4.2.0 or later).  Binary installers for Windows now use
+     Visual Studio 16 (2019).  Visual Studio 15 (2017) is no longer
+     actively supported (but should still work OK).
+
+   * WARNING: SourceForge will, at some point, stop supporting the
+     infrastructure that enables the online versions of GeoConvert,
+     GeodSolve, Planimeter, GeoidEval, and RhumbSolve.  As an
+     alternative, install GeographicLib and run the utilities directly
+     on your computer.
 
 Changes between 2.7 (released 2025-11-06) and 2.6 versions:
 
@@ -18,7 +69,7 @@ Changes between 2.7 (released 2025-11-06) and 2.6 versions:
    * Cite the paper covering some of the triaxial classes Jacobi's
      solution for geodesics on a triaxial ellipsoid.
 
-   * Minor documenation fixes.
+   * Minor documentation fixes.
 
 Changes between 2.6 (released 2025-09-30) and 2.5.2 versions:
 
@@ -74,11 +125,12 @@ Changes between 2.6 (released 2025-09-30) and 2.5.2 versions:
 
 Changes between 2.5.2 (released 2025-08-22) and 2.5.1 versions:
 
-   * Fix potential buffer overflow in DMS.  Upgrading from earlier
-     versions is strongly recommended.  If upgrading is not possible,
-     avoid processing untrusted or malformed inputs and run programs
-     linked to the library with restricted privileges.  Thanks to
-     Rosario Matteo Grammatico for finding this vulnerability.
+   * Fix potential buffer overflow in DMS. see CVE-2025-60751.
+     Upgrading from earlier versions is strongly recommended.  If
+     upgrading is not possible, avoid processing untrusted or malformed
+     inputs and run programs linked to the library with restricted
+     privileges.  Thanks to Rosario Matteo Grammatico for finding this
+     vulnerability.
 
 Changes between 2.5.1 (released 2025-08-20) and 2.5 versions:
 
@@ -191,7 +243,7 @@ Changes between 2.3 (released 2023-07-25) and 2.2 versions:
        AlbersEqualArea and TransverseMercator. (As of version 2.2,
        Ellipsoid uses the AuxLatitude class for this functionality.)
      + Small change in EllipticFunction to speed up the default
-       contructor.
+       constructor.
      + Remove workaround for boost 1.76 with enums (not needed for boost
        1.78).
      + Remove unused header from NearestNeighbor.
@@ -230,7 +282,7 @@ Changes between 2.2 (released 2023-03-07) and 2.1.2 versions:
 
    * Add AuxAngle and AuxLatitude classes to perform accurate
      conversions between auxiliary latitudes.  The Ellipsoid class has
-     been mostly reimplimented in terms of the AuxLatitude class.  The
+     been mostly reimplemented in terms of the AuxLatitude class.  The
      DAuxLatitude class computes the divides differences of auxiliary
      latitude. and implements additional divided difference formulas
      needed by Rhumb.
@@ -246,7 +298,7 @@ Changes between 2.1.2 (released 2022-12-13) and 2.1.1 versions:
    * Add definite integral overload for DST::integral.  This is used in
      GeodesicExact.
 
-   * Add example code examples/AuxLatitude.[hc]pp implementating the
+   * Add example code examples/AuxLatitude.[hc]pp implementing the
      AuxAngle and AuxLatitude classes.  These classes implement the
      methods documented in the paper "On auxiliary latitudes",
      https://arxiv.org/abs/2212.05818.  They are *not* part of
@@ -432,7 +484,7 @@ Changes between 1.51 (released 2020-11-22) and 1.50.1 versions:
    * Fix bug in cgi-bin argument processing which causes "+" to be
      misinterpreted.
 
-   * Required minium version of CMake is now 3.7.0 (released
+   * Required minimum version of CMake is now 3.7.0 (released
      2016-11-11).  This is to work around a bug in find_package for
      cmake 3.4 and 3.5.
 
@@ -533,7 +585,7 @@ Changes between 1.50 (released 2019-09-24) and 1.49 versions:
         default.
       + Add support for Intel compiler (for C++, C, Fortran).  This
         entails supplying the -fp-model precise flag to prevent the
-        compiler from incorrectly simplying (a + b) + c and 0.0 + x.
+        compiler from incorrectly simplifying (a + b) + c and 0.0 + x.
 
   * Add version 2 of the World Magnetic Model 2015, wmm2015v2.  This is
     now the default magnetic model for MagneticField (replacing wmm2015
@@ -982,7 +1034,7 @@ Changes between 1.43 (released 2015-05-23) and 1.42 versions:
       longitude.
     + To support these changes DMS::DecodeLatLon no longer reduces the
       longitude to the range [-180deg, 180deg) and Math::AngRound now
-      coverts -0 to +0.
+      converts -0 to +0.
 
   * Add Math::polyval (also to C, Java, JavaScript, Fortran, python
     versions of the library; this is a built-in function for
@@ -1657,7 +1709,7 @@ Changes between 1.17 (released 2012-01-21) and 1.16 versions:
 
   * Add simple examples of usage for each class.
 
-  * Add internal documenation to the cmake configuration files.
+  * Add internal documentation to the cmake configuration files.
 
 Changes between 1.16 (released 2011-12-07) and 1.15 versions:
 

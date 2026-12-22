@@ -32,13 +32,13 @@
 <dt id="s"><b>-s</b></dt>
 <dd>
 
-<p>use the sixth-order Krueger series approximation to the transverse Mercator projection instead of the exact projection.</p>
+<p>use the sixth-order Krueger series approximation to the transverse Mercator projection instead of the exact projection. This is the default for prolate ellipsoids.</p>
 
 </dd>
 <dt id="t"><b>-t</b></dt>
 <dd>
 
-<p>use the exact algorithm with the <a href="#EXTENDED-DOMAIN">&quot;EXTENDED DOMAIN&quot;</a>.</p>
+<p>use the exact algorithm with the <a href="#EXTENDED-DOMAIN">&quot;EXTENDED DOMAIN&quot;</a>. This is the ignored for prolate ellipsoids.</p>
 
 </dd>
 <dt id="l-lon0"><b>-l</b> <i>lon0</i></dt>
@@ -62,7 +62,7 @@
 <dt id="e-a-f"><b>-e</b> <i>a</i> <i>f</i></dt>
 <dd>
 
-<p>specify the ellipsoid via the equatorial radius, <i>a</i> and the flattening, <i>f</i>. Setting <i>f</i> = 0 results in a sphere. Specify <i>f</i> &lt; 0 for a prolate ellipsoid. A simple fraction, e.g., 1/297, is allowed for <i>f</i>. By default, the WGS84 ellipsoid is used, <i>a</i> = 6378137 m, <i>f</i> = 1/298.257223563. If the exact algorithm is used, <i>f</i> must be positive.</p>
+<p>specify the ellipsoid via the equatorial radius, <i>a</i> and the flattening, <i>f</i>. Setting <i>f</i> = 0 results in a sphere. Specify <i>f</i> &lt; 0 for a prolate ellipsoid. A simple fraction, e.g., 1/297, is allowed for <i>f</i>. By default, the WGS84 ellipsoid is used, <i>a</i> = 6378137 m, <i>f</i> = 1/298.257223563.</p>
 
 </dd>
 <dt id="w"><b>-w</b></dt>

@@ -14,6 +14,7 @@
 
 #include <functional>
 #include <memory>
+#include <complex>
 
 /// \cond SKIP
 template<typename scalar_t>
@@ -67,6 +68,8 @@ namespace GeographicLib {
   class DST {
   private:
     typedef Math::real real;
+    typedef std::complex<Math::real> cmplx;
+    // typedef Math::cmplx cmplx;
     int _nN;
     typedef kissfft<real> fft_t;
     std::shared_ptr<fft_t> _fft;
@@ -113,9 +116,9 @@ namespace GeographicLib {
      * Refine the Fourier series by doubling the number of points sampled
      *
      * @param[in] f the function used for evaluation.
-     * @param[inout] F on input the first \e N coefficents of the Fourier
+     * @param[inout] F on input the first \e N coefficients of the Fourier
      *   series; on output the refined transform based on 2\e N points, i.e.,
-     *   the first 2\e N coefficents.
+     *   the first 2\e N coefficients.
      *
      * The evaluates \f$ f(\sigma) \f$ at additional points \f$ \sigma = (j +
      * \frac12) \pi / (2 N) \f$ for integer \f$ j \in [0, N) \f$, computes the

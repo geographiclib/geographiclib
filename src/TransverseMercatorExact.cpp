@@ -2,7 +2,7 @@
  * \file TransverseMercatorExact.cpp
  * \brief Implementation for GeographicLib::TransverseMercatorExact class
  *
- * Copyright (c) Charles Karney (2008-2022) <karney@alum.mit.edu> and licensed
+ * Copyright (c) Charles Karney (2008-2026) <karney@alum.mit.edu> and licensed
  * under the MIT/X11 License.  For more information, see
  * https://geographiclib.sourceforge.io/
  *
@@ -60,7 +60,7 @@ namespace GeographicLib {
     , _e(sqrt(_mu))
     , _extendp(extendp)
     , _eEu(_mu)
-    , _eEv(_mv)
+    , _eEv(fmin(real(1), _mv))  // Catch bad _mv with flattening test
   {
     if (!(isfinite(_a) && _a > 0))
       throw GeographicErr("Equatorial radius is not positive");
