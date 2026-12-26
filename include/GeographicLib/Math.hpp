@@ -39,6 +39,7 @@
 // #include <complex>
 #include <algorithm>
 #include <limits>
+#include <type_traits>
 
 #if GEOGRAPHICLIB_PRECISION == 4
 #  include <boost/version.hpp>
@@ -237,7 +238,38 @@ namespace GeographicLib {
       // Bug still present in version of vc18 (2026).
       using std::sqrt; T h = sqrt(x * x + y * y);
 #else
-      using std::hypot; T h = hypot(x, y);
+      using std::hypot;
+      T h;
+      if constexpr (std::is_same_v<T, double> &&
+                    std::numeric_limits<double>::is_iec559) {
+        // Fast path for normal IEEE-754 binary64 inputs where x^2 + y^2 cannot
+        // overflow (max <= 2^500 => x^2 + y^2 <= 2^1001 < 2^1024) and no
+        // contributing square can underflow into subnormals (max >= 2^-480 =>
+        // any min >= 2^-27 * max has min^2 >= 2^-1014 > 2^-1022).  Extreme
+        // exponents, zero, Inf, and NaN fall back to std::hypot.
+        using std::fabs; using std::sqrt;
+        constexpr double lo = 0x1p-480, hi = 0x1p500;
+        double ax = fabs(x), ay = fabs(y), m = ax > ay ? ax : ay;
+        if (m >= lo && m <= hi)
+          h = sqrt(x * x + y * y);
+        else
+          h = hypot(x, y);
+      } else if constexpr (std::is_same_v<T, float> &&
+                           std::numeric_limits<float>::is_iec559) {
+        // Safe normal-range fast path for IEEE-754 binary32:
+        // max <= 2^60 => x^2 + y^2 <= 2^121 < 2^128;
+        // max >= 2^-48 => any contributing min >= 2^-13 * max has
+        // min^2 >= 2^-122 > 2^-126.
+        using std::fabs; using std::sqrt;
+        constexpr float lo = 0x1p-48f, hi = 0x1p60f;
+        float ax = fabs(x), ay = fabs(y), m = ax > ay ? ax : ay;
+        if (m >= lo && m <= hi)
+          h = sqrt(x * x + y * y);
+        else
+          h = hypot(x, y);
+      } else {
+        h = hypot(x, y);
+      }
 #endif
       x /= h; y /= h;
     }

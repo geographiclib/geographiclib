@@ -602,6 +602,106 @@ int main() {
     }
   }
 
+  {
+    // Check Math::norm across normal range, overflow/underflow boundaries,
+    // subnormal accuracy threshold, signed zeros, Inf, NaN, and monotonicity.
+    int i = 0;
+    auto check_norm_d = [&](double x, double y, double max_err) {
+      double nx = x, ny = y;
+      Math::norm(nx, ny);
+      double h = hypot(x, y);
+      double rx = x / h, ry = y / h;
+      if (isnan(nx) != isnan(rx) || isnan(ny) != isnan(ry) ||
+          isinf(nx) != isinf(rx) || isinf(ny) != isinf(ry)) {
+        ++i;
+        return;
+      }
+      if ((nx == 0.0 && rx == 0.0 && signbit(nx) != signbit(rx)) ||
+          (ny == 0.0 && ry == 0.0 && signbit(ny) != signbit(ry))) {
+        ++i;
+        return;
+      }
+      if (isfinite(rx) && fabs(nx - rx) > max_err) ++i;
+      if (isfinite(ry) && fabs(ny - ry) > max_err) ++i;
+    };
+    const double dinf = numeric_limits<double>::infinity();
+    const double dnan = numeric_limits<double>::quiet_NaN();
+    const double dlo = ldexp(1.0, -480);
+    const double dhi = ldexp(1.0, 500);
+    const double de = 2.0 * numeric_limits<double>::epsilon();
+    // Normal range & GeodSolve92/93 monotonicity pair
+    check_norm_d(3.0, 4.0, de);
+    check_norm_d(-5.0, 12.0, de);
+    check_norm_d(0.6102683302836215, 0.7906090004346522, de);
+    check_norm_d(0.6102683302836215, 0.7906090004346522 + 1e-16, de);
+    // Threshold boundaries (just below/at/above 2^-480 and 2^500)
+    check_norm_d(dlo, ldexp(1.0, -507), de);
+    check_norm_d(nextafter(dlo, 0.0), ldexp(1.0, -512), 0.0);
+    check_norm_d(ldexp(1.0, -500), ldexp(1.0, -512), 0.0);
+    check_norm_d(dhi, dhi, de);
+    check_norm_d(nextafter(dhi, dinf), nextafter(dhi, dinf), 0.0);
+    // Overflow & underflow extremes (must not produce 0/NaN/Inf)
+    check_norm_d(3e200, 4e200, de);
+    check_norm_d(3e-200, 4e-200, de);
+    check_norm_d(numeric_limits<double>::max() * 0.5,
+                 numeric_limits<double>::max() * 0.5, de);
+    check_norm_d(numeric_limits<double>::denorm_min() * 3.0,
+                 numeric_limits<double>::denorm_min() * 4.0, 0.0);
+    // Signed zeros, Inf, NaN
+    check_norm_d(+0.0, +0.0, 0.0);
+    check_norm_d(-0.0, +0.0, 0.0);
+    check_norm_d(-0.0, +1.0, 0.0);
+    check_norm_d(+1.0, -0.0, 0.0);
+    check_norm_d(-1.0, -0.0, 0.0);
+    check_norm_d(dinf, 1.0, 0.0);
+    check_norm_d(-dinf, 1.0, 0.0);
+    check_norm_d(1.0, dinf, 0.0);
+    check_norm_d(dinf, dinf, 0.0);
+    check_norm_d(dnan, 1.0, 0.0);
+    check_norm_d(1.0, dnan, 0.0);
+    check_norm_d(dnan, dinf, 0.0);
+    check_norm_d(dinf, dnan, 0.0);
+    // Float (binary32) normal, boundary, overflow, underflow, special values
+    auto check_norm_f = [&](float x, float y, float max_err) {
+      float nx = x, ny = y;
+      Math::norm(nx, ny);
+      float h = hypot(x, y);
+      float rx = x / h, ry = y / h;
+      if (isnan(nx) != isnan(rx) || isnan(ny) != isnan(ry) ||
+          isinf(nx) != isinf(rx) || isinf(ny) != isinf(ry)) {
+        ++i;
+        return;
+      }
+      if ((nx == 0.0f && rx == 0.0f && signbit(nx) != signbit(rx)) ||
+          (ny == 0.0f && ry == 0.0f && signbit(ny) != signbit(ry))) {
+        ++i;
+        return;
+      }
+      if (isfinite(rx) && fabs(nx - rx) > max_err) ++i;
+      if (isfinite(ry) && fabs(ny - ry) > max_err) ++i;
+    };
+    const float finf = numeric_limits<float>::infinity();
+    const float fnan = numeric_limits<float>::quiet_NaN();
+    const float flo = ldexp(1.0f, -48);
+    const float fhi = ldexp(1.0f, 60);
+    const float fe = 2.0f * numeric_limits<float>::epsilon();
+    check_norm_f(3.0f, 4.0f, fe);
+    check_norm_f(flo, ldexp(1.0f, -61), fe);
+    check_norm_f(nextafter(flo, 0.0f), ldexp(1.0f, -64), 0.0f);
+    check_norm_f(fhi, fhi, fe);
+    check_norm_f(nextafter(fhi, finf), nextafter(fhi, finf), 0.0f);
+    check_norm_f(3e30f, 4e30f, fe);
+    check_norm_f(3e-30f, 4e-30f, fe);
+    check_norm_f(-0.0f, 1.0f, 0.0f);
+    check_norm_f(finf, 1.0f, 0.0f);
+    check_norm_f(fnan, finf, 0.0f);
+    if (i) {
+      cout << "Line " << __LINE__
+           << ": Math::norm check fail (" << i << ")\n";
+      ++n;
+    }
+  }
+
   if (n) {
     cout << n << " failure" << (n > 1 ? "s" : "") << "\n";
     return 1;
