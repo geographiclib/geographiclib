@@ -236,6 +236,8 @@ namespace GeographicLib {
       //   https://bugs.python.org/issue43088
       // Bug still present in version of vc18 (2026).
       using std::sqrt; T h = sqrt(x * x + y * y);
+      // Max error in sqrt(x * x + y * y) is about 1.2 ulps with, e.g.,
+      // x = 1.0029091433571438 and y = 1.4285535592185212
 #else
       using std::hypot; T h = hypot(x, y);
 #endif
