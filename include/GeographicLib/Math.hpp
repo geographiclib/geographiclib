@@ -39,6 +39,7 @@
 // #include <complex>
 #include <algorithm>
 #include <limits>
+#include <type_traits>
 
 #if GEOGRAPHICLIB_PRECISION == 4
 #  include <boost/version.hpp>
@@ -82,6 +83,68 @@ namespace GeographicLib {
   private:
     void dummy();               // Static check for GEOGRAPHICLIB_PRECISION
     Math() = delete;            // Disable constructor
+#if !(defined(_MSC_VER) && defined(_M_IX86)) && \
+    (defined(FP_FAST_FMA) || defined(__FMA__) || defined(__ARM_FEATURE_FMA))
+#  if defined(__GNUC__) || defined(__clang__)
+    __attribute__((noinline, cold))
+#  endif
+    static double hypot_fma_slow(double ax, double ay, double hi, double lo) {
+      using std::fma; using std::isinf; using std::sqrt;
+      if (isinf(ax) || isinf(ay))
+        return std::numeric_limits<double>::infinity();
+      if (!(lo <= hi))
+        return ax + ay;         // propagate NaN
+      if (lo == 0.0)
+        return hi;
+      // Scale into normal range with exact powers of 2
+      double scale = hi > 0x1p500 ? 0x1p-600 : 0x1p600;
+      double inv_scale = hi > 0x1p500 ? 0x1p600 : 0x1p-600;
+      hi *= scale;
+      lo *= scale;
+      double a2 = hi * hi;
+      double b2 = lo * lo;
+      double s = a2 + b2;
+      double h = sqrt(s);
+      double ea = fma(hi, hi, -a2);
+      double eb = fma(lo, lo, -b2);
+      double es = (a2 - s) + b2;
+      double d = ((es + ea) + eb) - fma(h, h, -s);
+      double out = (h + d / (2.0 * h)) * inv_scale;
+      // Eliminate double rounding for subnormal outputs and the 2^-1022
+      // subnormal/normal boundary
+      if (scale > 1.0 && out <= 0x1p-1022) {
+        double hs = out * scale;
+        double hs2 = hs * hs;
+        double ehs = fma(hs, hs, -hs2);
+        double ds = ((s - hs2) + ((es + ea) + eb)) - ehs;
+        constexpr double half_u = 0x1p-475; // 0.5 * 2^-1074 * 2^600
+        if (ds > fma(2.0 * hs, half_u, half_u * half_u))
+          out += 0x1p-1074;
+        else if (ds < fma(-2.0 * hs, half_u, half_u * half_u))
+          out -= 0x1p-1074;
+      }
+      return out;
+    }
+
+    static double hypot_fma(double x, double y) {
+      using std::fabs; using std::fma; using std::sqrt;
+      double ax = fabs(x), ay = fabs(y);
+      double hi = ax >= ay ? ax : ay;
+      double lo = ax >= ay ? ay : ax;
+      if (hi <= 0x1p500 && hi >= 0x1p-450 && lo <= hi) {
+        double a2 = hi * hi;
+        double b2 = lo * lo;
+        double s = a2 + b2;
+        double h = sqrt(s);
+        double ea = fma(hi, hi, -a2);
+        double eb = fma(lo, lo, -b2);
+        double es = (a2 - s) + b2;
+        double d = ((es + ea) + eb) - fma(h, h, -s);
+        return h + d / (2.0 * h);
+      }
+      return hypot_fma_slow(ax, ay, hi, lo);
+    }
+#endif
   public:
 
 #if GEOGRAPHICLIB_HAVE_LONG_DOUBLE
@@ -237,7 +300,27 @@ namespace GeographicLib {
       // Bug still present in version of vc18 (2026).
       using std::sqrt; T h = sqrt(x * x + y * y);
 #else
-      using std::hypot; T h = hypot(x, y);
+      T h;
+      if constexpr (std::is_same_v<T, double> &&
+                    std::numeric_limits<double>::is_iec559) {
+#  if defined(FP_FAST_FMA) || defined(__FMA__) || defined(__ARM_FEATURE_FMA)
+        h = hypot_fma(x, y);
+#  else
+        using std::hypot; h = hypot(x, y);
+#  endif
+      } else if constexpr (std::is_same_v<T, float> &&
+                           std::numeric_limits<float>::is_iec559 &&
+                           std::numeric_limits<double>::is_iec559) {
+        using std::isinf; using std::sqrt;
+        if (isinf(x) || isinf(y))
+          h = std::numeric_limits<float>::infinity();
+        else {
+          double dx = static_cast<double>(x), dy = static_cast<double>(y);
+          h = static_cast<float>(sqrt(dx * dx + dy * dy));
+        }
+      } else {
+        using std::hypot; h = hypot(x, y);
+      }
 #endif
       x /= h; y /= h;
     }

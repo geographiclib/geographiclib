@@ -602,6 +602,117 @@ int main() {
     }
   }
 
+  {
+    // Test Math::norm special values, signs, scaling, monotonicity, and accuracy
+    auto checknorm = [&](T x, T y, T ex, T ey, int line) {
+      T nx = x, ny = y;
+      Math::norm(nx, ny);
+      if (equiv(nx, ex) || equiv(ny, ey)) {
+        cout << "Line " << line << ": Math::norm(" << x << ", " << y
+             << ") = (" << nx << ", " << ny << ") != ("
+             << ex << ", " << ey << ")\n";
+        ++n;
+      }
+    };
+    checknorm(+T(0), +T(0), nan, nan, __LINE__);
+    checknorm(-T(0), +T(0), nan, nan, __LINE__);
+    checknorm(+T(0), -T(0), nan, nan, __LINE__);
+    checknorm(-T(0), -T(0), nan, nan, __LINE__);
+    checknorm(+T(3), +T(0), +T(1), +T(0), __LINE__);
+    checknorm(-T(3), -T(0), -T(1), -T(0), __LINE__);
+    checknorm(+T(0), -T(4), +T(0), -T(1), __LINE__);
+    checknorm(-T(0), +T(4), -T(0), +T(1), __LINE__);
+    checknorm(+T(3), +T(4), T(3)/T(5), T(4)/T(5), __LINE__);
+    checknorm(-T(3), +T(4), -T(3)/T(5), T(4)/T(5), __LINE__);
+    checknorm(+inf, +T(1), nan, +T(0), __LINE__);
+    checknorm(-inf, -T(1), nan, -T(0), __LINE__);
+    checknorm(+T(1), +inf, +T(0), nan, __LINE__);
+    checknorm(-T(1), -inf, -T(0), nan, __LINE__);
+    checknorm(+inf, -inf, nan, nan, __LINE__);
+    checknorm(+inf, nan, nan, nan, __LINE__);
+    checknorm(nan, -inf, nan, nan, __LINE__);
+    checknorm(nan, +T(1), nan, nan, __LINE__);
+    checknorm(+T(1), nan, nan, nan, __LINE__);
+    checknorm(nan, nan, nan, nan, __LINE__);
+#if GEOGRAPHICLIB_PRECISION == 2
+    // Overflow-safe, underflow-safe, and boundary scaling
+    {
+      double big = (std::numeric_limits<double>::max)() * 0.5;
+      double bx = big, by = 0.0;
+      Math::norm(bx, by);
+      if (equiv(bx, 1.0) || equiv(by, 0.0)) {
+        cout << "Line " << __LINE__ << ": Math::norm near-overflow fail\n";
+        ++n;
+      }
+      double sx = 0x1p-1074, sy = 0.0;
+      Math::norm(sx, sy);
+      if (equiv(sx, 1.0) || equiv(sy, 0.0)) {
+        cout << "Line " << __LINE__ << ": Math::norm subnormal fail\n";
+        ++n;
+      }
+      // PR #59 counterexample: naive sqrt(x*x+y*y) errs by +1.202 ULP
+      // (x/h becomes 0.57458520682400305 instead of 0.57458520682400316).
+      double cx = 1.0029091433571438, cy = 1.4285535592185212;
+      Math::norm(cx, cy);
+      if (equiv(cx, 0.57458520682400316) || equiv(cy, 0.81844476911946684)) {
+        cout << "Line " << __LINE__
+             << ": Math::norm accuracy fail on counterexample\n";
+        ++n;
+      }
+      // Monotonicity check from Math.hpp (GeodSolve92/93)
+      double mx1 = 0.6102683302836215, my1 = 0.7906090004346522;
+      double mx2 = mx1, my2 = my1 + 1e-16;
+      Math::norm(mx1, my1);
+      Math::norm(mx2, my2);
+      if (!(mx2 <= mx1 && my2 >= my1)) {
+        cout << "Line " << __LINE__ << ": Math::norm monotonicity fail\n";
+        ++n;
+      }
+#  if !(defined(_MSC_VER) && defined(_M_IX86)) && \
+      (defined(FP_FAST_FMA) || defined(__FMA__) || defined(__ARM_FEATURE_FMA))
+      // Subnormal double-rounding case where libm hypot errs by 0.778 ULP;
+      // compensated FMA hypot matches MPFR correctly-rounded quotient.
+      double subx = 1.6527217785618945e-308, suby = 1.0050852928448505e-308;
+      Math::norm(subx, suby);
+      if (equiv(subx, 0.85440955516066297) ||
+          equiv(suby, 0.51960014631460427)) {
+        cout << "Line " << __LINE__
+             << ": Math::norm FMA subnormal accuracy fail\n";
+        ++n;
+      }
+      // Subnormal double-rounding case where unfixed scaling errs by 0.75 ULP
+      double drx = 2.0603755715288061e-308, dry = 7.6230208433349739e-309;
+      Math::norm(drx, dry);
+      if (equiv(drx, 0.93786730557005116) ||
+          equiv(dry, 0.34699411687054921)) {
+        cout << "Line " << __LINE__
+             << ": Math::norm FMA subnormal double-rounding fail\n";
+        ++n;
+      }
+      // Normal-range case near 2^-450 / 2^500 fast-path boundaries
+      double bnd_x = 0x1p-450 * 1.0029091433571438;
+      double bnd_y = 0x1p-450 * 1.4285535592185212;
+      Math::norm(bnd_x, bnd_y);
+      if (equiv(bnd_x, 0.57458520682400316) ||
+          equiv(bnd_y, 0.81844476911946684)) {
+        cout << "Line " << __LINE__
+             << ": Math::norm FMA lower-boundary accuracy fail\n";
+        ++n;
+      }
+      double hi_x = 0x1p500 * 1.0029091433571438;
+      double hi_y = 0x1p500 * 1.4285535592185212;
+      Math::norm(hi_x, hi_y);
+      if (equiv(hi_x, 0.57458520682400316) ||
+          equiv(hi_y, 0.81844476911946684)) {
+        cout << "Line " << __LINE__
+             << ": Math::norm FMA upper-boundary accuracy fail\n";
+        ++n;
+      }
+#  endif
+    }
+#endif
+  }
+
   if (n) {
     cout << n << " failure" << (n > 1 ? "s" : "") << "\n";
     return 1;
