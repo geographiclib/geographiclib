@@ -148,6 +148,245 @@ namespace GeographicLib {
     return sqrttable;
   }
 
+  namespace {
+
+    template<bool gradp, SphericalEngine::normalization norm, int L>
+    inline void InnerStepScalar(const SphericalEngine::coeff c[],
+                                const Math::real f[],
+                                const Math::real* r,
+                                int n, int m, int k[],
+                                Math::real q, Math::real mq2,
+                                Math::real t, Math::real u, Math::real s,
+                                Math::real& wc, Math::real& wc2,
+                                Math::real& ws, Math::real& ws2,
+                                Math::real& wrc, Math::real& wrc2,
+                                Math::real& wrs, Math::real& wrs2,
+                                Math::real& wtc, Math::real& wtc2,
+                                Math::real& wts, Math::real& wts2) {
+      using real = Math::real;
+      real w, A, Ax, B, R;
+      if constexpr (norm == SphericalEngine::FULL) {
+        w = r[2 * n + 1] / (r[n - m + 1] * r[n + m + 1]);
+        Ax = q * w * r[2 * n + 3];
+        A = t * Ax;
+        B = mq2 * r[2 * n + 5] / (w * r[n - m + 2] * r[n + m + 2]);
+      } else {
+        w = r[n - m + 1] * r[n + m + 1];
+        Ax = q * real(2 * n + 1) / w;
+        A = t * Ax;
+        B = mq2 * w / (r[n - m + 2] * r[n + m + 2]);
+      }
+      R = c[0].Cv(--k[0]);
+      for (int l = 1; l < L; ++l)
+        R += c[l].Cv(--k[l], n, m, f[l]);
+      R *= s;
+      w = A * wc + B * wc2 + R; wc2 = wc; wc = w;
+      if constexpr (gradp) {
+        w = A * wrc + B * wrc2 + real(n + 1) * R; wrc2 = wrc; wrc = w;
+        w = A * wtc + B * wtc2 - u * Ax * wc2; wtc2 = wtc; wtc = w;
+      }
+      if (m) {
+        R = c[0].Sv(k[0]);
+        for (int l = 1; l < L; ++l)
+          R += c[l].Sv(k[l], n, m, f[l]);
+        R *= s;
+        w = A * ws + B * ws2 + R; ws2 = ws; ws = w;
+        if constexpr (gradp) {
+          w = A * wrs + B * wrs2 + real(n + 1) * R; wrs2 = wrs; wrs = w;
+          w = A * wts + B * wts2 - u * Ax * ws2; wts2 = wts; wts = w;
+        }
+      }
+    }
+
+    template<bool gradp, SphericalEngine::normalization norm, int L>
+    void InnerSumScalar(const SphericalEngine::coeff c[],
+                        const Math::real f[],
+                        const Math::real* r,
+                        int N, int m,
+                        Math::real q, Math::real mq2,
+                        Math::real t, Math::real u, Math::real s,
+                        Math::real& wc_out, Math::real& ws_out,
+                        Math::real& wrc_out, Math::real& wrs_out,
+                        Math::real& wtc_out, Math::real& wts_out) {
+      using real = Math::real;
+      real
+        wc  = 0, wc2  = 0, ws  = 0, ws2  = 0,
+        wrc = 0, wrc2 = 0, wrs = 0, wrs2 = 0,
+        wtc = 0, wtc2 = 0, wts = 0, wts2 = 0;
+      int k[L];
+      for (int l = 0; l < L; ++l)
+        k[l] = c[l].index(N, m) + 1;
+      for (int n = N; n >= m; --n)
+        InnerStepScalar<gradp, norm, L>(c, f, r, n, m, k,
+                                        q, mq2, t, u, s,
+                                        wc, wc2, ws, ws2,
+                                        wrc, wrc2, wrs, wrs2,
+                                        wtc, wtc2, wts, wts2);
+      wc_out = wc; ws_out = ws;
+      if constexpr (gradp) {
+        wrc_out = wrc; wrs_out = wrs;
+        wtc_out = wtc; wts_out = wts;
+      }
+    }
+
+    // Evaluate W consecutive orders m, m - 1, ..., m - W + 1 (all >= 1) in
+    // lockstep over their shared degree range n = N .. m, then finish the
+    // triangular tail (n = m - 1 .. m - i) for i = 1 .. W - 1.  Every order
+    // executes the exact same sequence of floating-point operations as the
+    // single-order Clenshaw recurrence, while exposing W-way data parallelism
+    // across independent orders so compilers can auto-vectorize the divisions
+    // and recurrences without loop-carried stalls.
+    template<bool gradp, SphericalEngine::normalization norm, int L, int W>
+    void InnerSumBatch(const SphericalEngine::coeff c[],
+                       const Math::real f[],
+                       const Math::real* r,
+                       int N, int m,
+                       Math::real q, Math::real mq2,
+                       Math::real t, Math::real u, Math::real s,
+                       Math::real wc_out[W], Math::real ws_out[W],
+                       Math::real wrc_out[W], Math::real wrs_out[W],
+                       Math::real wtc_out[W], Math::real wts_out[W]) {
+      using real = Math::real;
+      real wc[W], wc2[W], ws[W], ws2[W];
+      real wrc[W], wrc2[W], wrs[W], wrs2[W];
+      real wtc[W], wtc2[W], wts[W], wts2[W];
+      int k[W][L];
+      real prev_nm[W], prev_np[W], prev_d[W];
+      for (int i = 0; i < W; ++i) {
+        wc[i] = wc2[i] = ws[i] = ws2[i] = 0;
+        if constexpr (gradp) {
+          wrc[i] = wrc2[i] = wrs[i] = wrs2[i] = 0;
+          wtc[i] = wtc2[i] = wts[i] = wts2[i] = 0;
+        }
+        for (int l = 0; l < L; ++l)
+          k[i][l] = c[l].index(N, m - i) + 1;
+        prev_nm[i] = r[N - m + 2 + i];
+        prev_np[i] = r[N + m + 2 - i];
+        if constexpr (norm != SphericalEngine::FULL)
+          prev_d[i] = prev_nm[i] * prev_np[i];
+      }
+
+      bool tail_active = false;
+      if constexpr (L > 1) {
+        for (int l = 1; l < L; ++l)
+          if (m - (W - 1) <= c[l].mmx())
+            tail_active = true;
+      }
+
+      auto run_shared = [&](auto has_tail) {
+        constexpr bool TAIL = decltype(has_tail)::value;
+        for (int n = N; n >= m; --n) {
+          real cur_nm[W], cur_np[W], Rc[W], Rs[W];
+          const real* r_nm1 = r + (n - m + 1);
+          const real* r_np1 = r + (n + m + 1);
+          for (int i = 0; i < W; ++i) {
+            cur_nm[i] = r_nm1[i];
+            cur_np[i] = r_np1[-i];
+            int ki0 = --k[i][0];
+            real rc = c[0].Cv(ki0);
+            real rs = c[0].Sv(ki0);
+            if constexpr (TAIL) {
+              int mi = m - i;
+              for (int l = 1; l < L; ++l) {
+                int kil = --k[i][l];
+                rc += c[l].Cv(kil, n, mi, f[l]);
+                rs += c[l].Sv(kil, n, mi, f[l]);
+              }
+            } else if constexpr (L > 1) {
+              // Preserve +0/-0 sign semantics of adding 0 for inactive terms
+              rc += real(0);
+              rs += real(0);
+            }
+            Rc[i] = rc * s;
+            Rs[i] = rs * s;
+          }
+          real A[W], B[W], uAx[W];
+          if constexpr (norm == SphericalEngine::FULL) {
+            real r2n1 = r[2 * n + 1];
+            real r2n3 = r[2 * n + 3];
+            real mq2_r2n5 = mq2 * r[2 * n + 5];
+            real d1[W], wv[W], d2[W];
+            for (int i = 0; i < W; ++i)
+              d1[i] = cur_nm[i] * cur_np[i];
+            for (int i = 0; i < W; ++i)
+              wv[i] = r2n1 / d1[i];
+            for (int i = 0; i < W; ++i) {
+              real ax = q * wv[i] * r2n3;
+              A[i] = t * ax;
+              if constexpr (gradp) uAx[i] = u * ax;
+              d2[i] = wv[i] * prev_nm[i] * prev_np[i];
+            }
+            for (int i = 0; i < W; ++i)
+              B[i] = mq2_r2n5 / d2[i];
+            for (int i = 0; i < W; ++i) {
+              prev_nm[i] = cur_nm[i];
+              prev_np[i] = cur_np[i];
+            }
+          } else {
+            real q_2n1 = q * real(2 * n + 1);
+            for (int i = 0; i < W; ++i) {
+              real w = cur_nm[i] * cur_np[i];
+              real ax = q_2n1 / w;
+              A[i] = t * ax;
+              if constexpr (gradp) uAx[i] = u * ax;
+              B[i] = mq2 * w / prev_d[i];
+              prev_d[i] = w;
+            }
+          }
+          real np1 = 0;
+          if constexpr (gradp) np1 = real(n + 1);
+          for (int i = 0; i < W; ++i) {
+            real nw = A[i] * wc[i] + B[i] * wc2[i] + Rc[i];
+            wc2[i] = wc[i]; wc[i] = nw;
+            nw = A[i] * ws[i] + B[i] * ws2[i] + Rs[i];
+            ws2[i] = ws[i]; ws[i] = nw;
+            if constexpr (gradp) {
+              nw = A[i] * wrc[i] + B[i] * wrc2[i] + np1 * Rc[i];
+              wrc2[i] = wrc[i]; wrc[i] = nw;
+              nw = A[i] * wtc[i] + B[i] * wtc2[i] - uAx[i] * wc2[i];
+              wtc2[i] = wtc[i]; wtc[i] = nw;
+              nw = A[i] * wrs[i] + B[i] * wrs2[i] + np1 * Rs[i];
+              wrs2[i] = wrs[i]; wrs[i] = nw;
+              nw = A[i] * wts[i] + B[i] * wts2[i] - uAx[i] * ws2[i];
+              wts2[i] = wts[i]; wts[i] = nw;
+            }
+          }
+        }
+      };
+
+      if (tail_active)
+        run_shared(std::true_type{});
+      else {
+        run_shared(std::false_type{});
+        if constexpr (L > 1) {
+          int done = N - m + 1;
+          for (int i = 0; i < W; ++i)
+            for (int l = 1; l < L; ++l)
+              k[i][l] -= done;
+        }
+      }
+
+      for (int i = 1; i < W; ++i) {
+        int mi = m - i;
+        for (int n = m - 1; n >= mi; --n)
+          InnerStepScalar<gradp, norm, L>(c, f, r, n, mi, k[i],
+                                          q, mq2, t, u, s,
+                                          wc[i], wc2[i], ws[i], ws2[i],
+                                          wrc[i], wrc2[i], wrs[i], wrs2[i],
+                                          wtc[i], wtc2[i], wts[i], wts2[i]);
+      }
+
+      for (int i = 0; i < W; ++i) {
+        wc_out[i] = wc[i]; ws_out[i] = ws[i];
+        if constexpr (gradp) {
+          wrc_out[i] = wrc[i]; wrs_out[i] = wrs[i];
+          wtc_out[i] = wtc[i]; wts_out[i] = wts[i];
+        }
+      }
+    }
+
+  } // anonymous namespace
+
   template<bool gradp, SphericalEngine::normalization norm, int L>
   Math::real SphericalEngine::Value(const coeff c[], const real f[],
                                     real x, real y, real z, real a,
@@ -167,9 +406,11 @@ namespace GeographicLib {
       q = a / r;
     real
       q2 = Math::sq(q),
+      mq2 = -q2,
       uq = u * q,
       uq2 = Math::sq(uq),
-      tu = t / u;
+      tu = t / u,
+      s = scale();
     // Initialize outer sum
     real vc  = 0, vc2  = 0, vs  = 0, vs2  = 0;   // v [N + 1], v [N + 2]
     // vr, vt, vl and similar w variable accumulate the sums for the
@@ -177,75 +418,27 @@ namespace GeographicLib {
     real vrc = 0, vrc2 = 0, vrs = 0, vrs2 = 0;   // vr[N + 1], vr[N + 2]
     real vtc = 0, vtc2 = 0, vts = 0, vts2 = 0;   // vt[N + 1], vt[N + 2]
     real vlc = 0, vlc2 = 0, vls = 0, vls2 = 0;   // vl[N + 1], vl[N + 2]
-    int k[L];
     const vector<real>& root( sqrttable() );
-    for (int m = M; m >= 0; --m) {   // m = M .. 0
-      // Initialize inner sum
-      real
-        wc  = 0, wc2  = 0, ws  = 0, ws2  = 0, // w [N - m + 1], w [N - m + 2]
-        wrc = 0, wrc2 = 0, wrs = 0, wrs2 = 0, // wr[N - m + 1], wr[N - m + 2]
-        wtc = 0, wtc2 = 0, wts = 0, wts2 = 0; // wt[N - m + 1], wt[N - m + 2]
-      for (int l = 0; l < L; ++l)
-        k[l] = c[l].index(N, m) + 1;
-      for (int n = N; n >= m; --n) {             // n = N .. m; l = N - m .. 0
-        real w, A, Ax, B, R;    // alpha[l], beta[l + 1]
-        switch (norm) {
-        case FULL:
-          w = root[2 * n + 1] / (root[n - m + 1] * root[n + m + 1]);
-          Ax = q * w * root[2 * n + 3];
-          A = t * Ax;
-          B = - q2 * root[2 * n + 5] /
-            (w * root[n - m + 2] * root[n + m + 2]);
-          break;
-        case SCHMIDT:
-          w = root[n - m + 1] * root[n + m + 1];
-          Ax = q * (2 * n + 1) / w;
-          A = t * Ax;
-          B = - q2 * w / (root[n - m + 2] * root[n + m + 2]);
-          break;
-        default: break;       // To suppress warning message from Visual Studio
-        }
-        R = c[0].Cv(--k[0]);
-        for (int l = 1; l < L; ++l)
-          R += c[l].Cv(--k[l], n, m, f[l]);
-        R *= scale();
-        w = A * wc + B * wc2 + R; wc2 = wc; wc = w;
-        if (gradp) {
-          w = A * wrc + B * wrc2 + (n + 1) * R; wrc2 = wrc; wrc = w;
-          w = A * wtc + B * wtc2 -  u*Ax * wc2; wtc2 = wtc; wtc = w;
-        }
-        if (m) {
-          R = c[0].Sv(k[0]);
-          for (int l = 1; l < L; ++l)
-            R += c[l].Sv(k[l], n, m, f[l]);
-          R *= scale();
-          w = A * ws + B * ws2 + R; ws2 = ws; ws = w;
-          if (gradp) {
-            w = A * wrs + B * wrs2 + (n + 1) * R; wrs2 = wrs; wrs = w;
-            w = A * wts + B * wts2 -  u*Ax * ws2; wts2 = wts; wts = w;
-          }
-        }
-      }
+    const real* rdata = root.data();
+
+    auto accum_outer = [&](int m, real wc, real ws,
+                           real wrc, real wrs, real wtc, real wts) {
       // Now Sc[m] = wc, Ss[m] = ws
-      // Sc'[m] = wtc, Ss'[m] = wtc
+      // Sc'[m] = wtc, Ss'[m] = wts
       if (m) {
         real v, A, B;           // alpha[m], beta[m + 1]
-        switch (norm) {
-        case FULL:
+        if constexpr (norm == FULL) {
           v = root[2] * root[2 * m + 3] / root[m + 1];
           A = cl * v * uq;
           B = - v * root[2 * m + 5] / (root[8] * root[m + 2]) * uq2;
-          break;
-        case SCHMIDT:
+        } else {
           v = root[2] * root[2 * m + 1] / root[m + 1];
           A = cl * v * uq;
           B = - v * root[2 * m + 3] / (root[8] * root[m + 2]) * uq2;
-          break;
-        default: break;       // To suppress warning message from Visual Studio
         }
         v = A * vc  + B * vc2  +  wc ; vc2  = vc ; vc  = v;
         v = A * vs  + B * vs2  +  ws ; vs2  = vs ; vs  = v;
-        if (gradp) {
+        if constexpr (gradp) {
           // Include the terms Sc[m] * P'[m,m](t) and Ss[m] * P'[m,m](t)
           wtc += m * tu * wc; wts += m * tu * ws;
           v = A * vrc + B * vrc2 +  wrc; vrc2 = vrc; vrc = v;
@@ -257,20 +450,16 @@ namespace GeographicLib {
         }
       } else {
         real A, B, qs;
-        switch (norm) {
-        case FULL:
+        if constexpr (norm == FULL) {
           A = root[3] * uq;       // F[1]/(q*cl) or F[1]/(q*sl)
           B = - root[15]/2 * uq2; // beta[1]/q
-          break;
-        case SCHMIDT:
+        } else {
           A = uq;
           B = - root[3]/2 * uq2;
-          break;
-        default: break;       // To suppress warning message from Visual Studio
         }
-        qs = q / scale();
+        qs = q / s;
         vc = qs * (wc + A * (cl * vc + sl * vs ) + B * vc2);
-        if (gradp) {
+        if constexpr (gradp) {
           qs /= r;
           // The components of the gradient in spherical coordinates are
           // r: dV/dr
@@ -281,7 +470,28 @@ namespace GeographicLib {
           vlc = qs / u * (      A * (cl * vlc + sl * vls) + B * vlc2);
         }
       }
+    };
+
+    auto run_scalar_order = [&](int m) {
+      real wc = 0, ws = 0, wrc = 0, wrs = 0, wtc = 0, wts = 0;
+      InnerSumScalar<gradp, norm, L>(c, f, rdata, N, m, q, mq2, t, u, s,
+                                     wc, ws, wrc, wrs, wtc, wts);
+      accum_outer(m, wc, ws, wrc, wrs, wtc, wts);
+    };
+
+    static constexpr int W = 4;
+    int m = M;
+    for (; m >= 0 && N - m < W - 1; --m)
+      run_scalar_order(m);
+    for (; m >= W; m -= W) {
+      real wc[W], ws[W], wrc[W], wrs[W], wtc[W], wts[W];
+      InnerSumBatch<gradp, norm, L, W>(c, f, rdata, N, m, q, mq2, t, u, s,
+                                       wc, ws, wrc, wrs, wtc, wts);
+      for (int i = 0; i < W; ++i)
+        accum_outer(m - i, wc[i], ws[i], wrc[i], wrs[i], wtc[i], wts[i]);
     }
+    for (; m >= 0; --m)
+      run_scalar_order(m);
 
     if (gradp) {
       // Rotate into cartesian (geocentric) coordinates
@@ -307,65 +517,44 @@ namespace GeographicLib {
       q = a / r;
     real
       q2 = Math::sq(q),
-      tu = t / u;
+      mq2 = -q2,
+      tu = t / u,
+      s = scale();
     CircularEngine circ(M, gradp, norm, a, r, u, t);
-    int k[L];
     const vector<real>& root( sqrttable() );
-    for (int m = M; m >= 0; --m) {   // m = M .. 0
-      // Initialize inner sum
-      real
-        wc  = 0, wc2  = 0, ws  = 0, ws2  = 0, // w [N - m + 1], w [N - m + 2]
-        wrc = 0, wrc2 = 0, wrs = 0, wrs2 = 0, // wr[N - m + 1], wr[N - m + 2]
-        wtc = 0, wtc2 = 0, wts = 0, wts2 = 0; // wt[N - m + 1], wt[N - m + 2]
-      for (int l = 0; l < L; ++l)
-        k[l] = c[l].index(N, m) + 1;
-      for (int n = N; n >= m; --n) {             // n = N .. m; l = N - m .. 0
-        real w, A, Ax, B, R;    // alpha[l], beta[l + 1]
-        switch (norm) {
-        case FULL:
-          w = root[2 * n + 1] / (root[n - m + 1] * root[n + m + 1]);
-          Ax = q * w * root[2 * n + 3];
-          A = t * Ax;
-          B = - q2 * root[2 * n + 5] /
-            (w * root[n - m + 2] * root[n + m + 2]);
-          break;
-        case SCHMIDT:
-          w = root[n - m + 1] * root[n + m + 1];
-          Ax = q * (2 * n + 1) / w;
-          A = t * Ax;
-          B = - q2 * w / (root[n - m + 2] * root[n + m + 2]);
-          break;
-        default: break;       // To suppress warning message from Visual Studio
-        }
-        R = c[0].Cv(--k[0]);
-        for (int l = 1; l < L; ++l)
-          R += c[l].Cv(--k[l], n, m, f[l]);
-        R *= scale();
-        w = A * wc + B * wc2 + R; wc2 = wc; wc = w;
-        if (gradp) {
-          w = A * wrc + B * wrc2 + (n + 1) * R; wrc2 = wrc; wrc = w;
-          w = A * wtc + B * wtc2 -  u*Ax * wc2; wtc2 = wtc; wtc = w;
-        }
-        if (m) {
-          R = c[0].Sv(k[0]);
-          for (int l = 1; l < L; ++l)
-            R += c[l].Sv(k[l], n, m, f[l]);
-          R *= scale();
-          w = A * ws + B * ws2 + R; ws2 = ws; ws = w;
-          if (gradp) {
-            w = A * wrs + B * wrs2 + (n + 1) * R; wrs2 = wrs; wrs = w;
-            w = A * wts + B * wts2 -  u*Ax * ws2; wts2 = wts; wts = w;
-          }
-        }
-      }
-      if (!gradp)
+    const real* rdata = root.data();
+
+    auto set_circ = [&](int m, real wc, real ws,
+                        real wrc, real wrs, real wtc, real wts) {
+      if constexpr (!gradp)
         circ.SetCoeff(m, wc, ws);
       else {
         // Include the terms Sc[m] * P'[m,m](t) and  Ss[m] * P'[m,m](t)
         wtc += m * tu * wc; wts += m * tu * ws;
         circ.SetCoeff(m, wc, ws, wrc, wrs, wtc, wts);
       }
+    };
+
+    auto run_scalar_order = [&](int m) {
+      real wc = 0, ws = 0, wrc = 0, wrs = 0, wtc = 0, wts = 0;
+      InnerSumScalar<gradp, norm, L>(c, f, rdata, N, m, q, mq2, t, u, s,
+                                     wc, ws, wrc, wrs, wtc, wts);
+      set_circ(m, wc, ws, wrc, wrs, wtc, wts);
+    };
+
+    static constexpr int W = 4;
+    int m = M;
+    for (; m >= 0 && N - m < W - 1; --m)
+      run_scalar_order(m);
+    for (; m >= W; m -= W) {
+      real wc[W], ws[W], wrc[W], wrs[W], wtc[W], wts[W];
+      InnerSumBatch<gradp, norm, L, W>(c, f, rdata, N, m, q, mq2, t, u, s,
+                                       wc, ws, wrc, wrs, wtc, wts);
+      for (int i = 0; i < W; ++i)
+        set_circ(m - i, wc[i], ws[i], wrc[i], wrs[i], wtc[i], wts[i]);
     }
+    for (; m >= 0; --m)
+      run_scalar_order(m);
 
     return circ;
   }
