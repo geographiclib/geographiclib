@@ -32,8 +32,8 @@ namespace GeographicLib {
    *   <a href="https://geographiclib.sourceforge.io/geod-addenda.html">
    *   geod-addenda.html</a>.
    *
-   * Arbitrarily complex polygons are allowed.  In the case self-intersecting
-   * of polygons the area is accumulated "algebraically", e.g., the areas of
+   * Arbitrarily complex polygons are allowed.  In the case of self-intersecting
+   * polygons the area is accumulated "algebraically", e.g., the areas of
    * the 2 loops in a figure-8 polygon will partially cancel.
    *
    * This class lets you add vertices and edges one at a time to the polygon.
@@ -122,7 +122,7 @@ namespace GeographicLib {
      * Constructor for PolygonAreaT.
      *
      * @param[in] earth the Geodesic object to use for geodesic calculations.
-     * @param[in] polyline if true that treat the points as defining a polyline
+     * @param[in] polyline if true then treat the points as defining a polyline
      *   instead of a polygon (default = false).
      **********************************************************************/
     PolygonAreaT(const GeodType& earth, bool polyline = false)
@@ -173,7 +173,7 @@ namespace GeographicLib {
      *   traversal counts as a positive area.
      * @param[in] sign if true then return a signed result for the area if
      *   the polygon is traversed in the "wrong" direction instead of returning
-     *   the area for the rest of the earth.
+     *   the area of the complementary region.
      * @param[out] perimeter the perimeter of the polygon or length of the
      *   polyline (meters).
      * @param[out] area the area of the polygon (meters<sup>2</sup>); only set
@@ -200,7 +200,7 @@ namespace GeographicLib {
      *   traversal counts as a positive area.
      * @param[in] sign if true then return a signed result for the area if
      *   the polygon is traversed in the "wrong" direction instead of returning
-     *   the area for the rest of the earth.
+     *   the area of the complementary region.
      * @param[out] perimeter the approximate perimeter of the polygon or length
      *   of the polyline (meters).
      * @param[out] area the approximate area of the polygon
@@ -228,7 +228,7 @@ namespace GeographicLib {
      *   traversal counts as a positive area.
      * @param[in] sign if true then return a signed result for the area if
      *   the polygon is traversed in the "wrong" direction instead of returning
-     *   the area for the rest of the earth.
+     *   the area of the complementary region.
      * @param[out] perimeter the approximate perimeter of the polygon or length
      *   of the polyline (meters).
      * @param[out] area the approximate area of the polygon

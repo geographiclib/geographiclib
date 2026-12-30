@@ -72,6 +72,10 @@ maintainer
   deploy-data deploy geoid data etc
   develprograms build experimental stuff
 
+Configure with
+
+cmake -D BUILD_BOTH_LIBS=ON -D BUILD_DOCUMENTATION=ON -D USE_BOOST=ON -D CONVERT_WARNINGS_TO_ERRORS=ON -S . -B BUILD
+
 Version update checks
 
 Add PROJECT_VERSION_SUFFIX = "-alpha" to

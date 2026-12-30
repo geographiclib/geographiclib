@@ -40,15 +40,12 @@ namespace GeographicLib {
 
   template<typename real>
   const real Geodesic30<real>::tol0_ = numeric_limits<real>::epsilon();
-  // Increase multiplier in defn of tol1_ from 100 to 200 to fix inverse case
-  // 52.784459512564 0 -52.784459512563990912 179.634407464943777557
-  // which otherwise failed for Visual Studio 10 (Release and Debug)
   template<typename real>
-  const real Geodesic30<real>::tol1_ = 200 * tol0_;
+  const real Geodesic30<real>::tol1_ = 100 * tol0_;
   template<typename real>
   const real Geodesic30<real>::tol2_ = sqrt(numeric_limits<real>::epsilon());
   template<typename real>
-  const real Geodesic30<real>::xthresh_ = 1000 * tol2_;
+  const real Geodesic30<real>::xthresh_ = 10 * tol0_;
 
   template<typename real>
   Geodesic30<real>::Geodesic30(real a, real f)
@@ -191,7 +188,7 @@ namespace GeographicLib {
     // |bet1| - |bet2|.  Alternatively (cbet1 >= -sbet1), abs(sbet2) + sbet1 is
     // a better measure.  This logic is used in assigning calp2 in Lambda12.
     // Sometimes these quantities vanish and in that case we force bet2 = +/-
-    // bet1 exactly.  An example where is is necessary is the inverse problem
+    // bet1 exactly.  An example where this is necessary is the inverse problem
     // 48.522876735459 0 -48.52287673545898293 179.599720456223079643
     // which failed with Visual Studio 10 (Release and Debug)
 

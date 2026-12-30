@@ -76,7 +76,7 @@ namespace GeographicLib {
    * - Project to a tangent plane from the center of the ellipsoid.  This
    *   causes great ellipses to appear as straight lines in the projection;
    *   i.e., it generalizes the spherical great circle to a great ellipse.
-   *   This was proposed by independently by Bowring and Williams in 1997.
+   *   This was proposed independently by Bowring and Williams in 1997.
    * - Project to the conformal sphere with the constant of integration chosen
    *   so that the values of the latitude match for the center point and
    *   perform a central projection onto the plane tangent to the conformal
@@ -143,7 +143,7 @@ namespace GeographicLib {
      * i.e., if \e rk &le; 0, then NaNs are returned for \e x and \e y (the
      * correct values are returned for \e azi and \e rk).  A call to Forward
      * followed by a call to Reverse will return the original (\e lat, \e lon)
-     * (to within roundoff) provided the point in not over the horizon.
+     * (to within roundoff) provided the point is not over the horizon.
      **********************************************************************/
     void Forward(real lat0, real lon0, real lat, real lon,
                  real& x, real& y, real& azi, real& rk) const;

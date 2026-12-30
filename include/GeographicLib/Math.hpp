@@ -351,7 +351,7 @@ namespace GeographicLib {
      * @param[in] x
      * @return the coarsened value.
      *
-     * The makes the smallest gap in \e x = 1/16 &minus; nextafter(1/16, 0) =
+     * This makes the smallest gap in \e x = 1/16 &minus; nextafter(1/16, 0) =
      * 1/2<sup>57</sup> for doubles = 0.8 pm on the earth if \e x is an angle
      * in degrees.  (This is about 2000 times more resolution than we get with
      * angles around 90&deg;.)  We use this to avoid having to deal with near

@@ -549,7 +549,7 @@ set_tests_properties (GeodSolve94 GeodSolve95 PROPERTIES PASS_REGULAR_EXPRESSION
 
 # Failure with long doubles found with test case from Nowak + Nowak Da
 # Costa (2022).  Problem was using somg12 > 1 as a test that it needed
-# to be set when roundoff could result in somg12 slightly bigger that 1.
+# to be set when roundoff could result in somg12 slightly bigger than 1.
 # Found + fixed 2022-03-30.
 add_test (NAME GeodSolve96 COMMAND GeodSolve
   -i -f -e 6378137 1/298.257222101
