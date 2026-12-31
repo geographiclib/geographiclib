@@ -396,7 +396,7 @@ namespace GeographicLib {
         std::stringstream ostring;
           // Ensure enough precision for type dist_t.  With C++11, max_digits10
           // can be used instead.
-        if (!std::numeric_limits<dist_t>::is_integer) {
+        if constexpr (!std::numeric_limits<dist_t>::is_integer) {
           static const int prec
             = int(std::ceil(std::numeric_limits<dist_t>::digits *
                             std::log10(2.0) + 1));

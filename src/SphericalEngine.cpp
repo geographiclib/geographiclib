@@ -189,28 +189,24 @@ namespace GeographicLib {
         k[l] = c[l].index(N, m) + 1;
       for (int n = N; n >= m; --n) {             // n = N .. m; l = N - m .. 0
         real w, A, Ax, B, R;    // alpha[l], beta[l + 1]
-        switch (norm) {
-        case FULL:
+        if constexpr (norm == FULL) {
           w = root[2 * n + 1] / (root[n - m + 1] * root[n + m + 1]);
           Ax = q * w * root[2 * n + 3];
           A = t * Ax;
           B = - q2 * root[2 * n + 5] /
             (w * root[n - m + 2] * root[n + m + 2]);
-          break;
-        case SCHMIDT:
+        } else {                // SCHMIDT
           w = root[n - m + 1] * root[n + m + 1];
           Ax = q * (2 * n + 1) / w;
           A = t * Ax;
           B = - q2 * w / (root[n - m + 2] * root[n + m + 2]);
-          break;
-        default: break;       // To suppress warning message from Visual Studio
         }
         R = c[0].Cv(--k[0]);
         for (int l = 1; l < L; ++l)
           R += c[l].Cv(--k[l], n, m, f[l]);
         R *= scale();
         w = A * wc + B * wc2 + R; wc2 = wc; wc = w;
-        if (gradp) {
+        if constexpr (gradp) {
           w = A * wrc + B * wrc2 + (n + 1) * R; wrc2 = wrc; wrc = w;
           w = A * wtc + B * wtc2 -  u*Ax * wc2; wtc2 = wtc; wtc = w;
         }
@@ -220,7 +216,7 @@ namespace GeographicLib {
             R += c[l].Sv(k[l], n, m, f[l]);
           R *= scale();
           w = A * ws + B * ws2 + R; ws2 = ws; ws = w;
-          if (gradp) {
+          if constexpr (gradp) {
             w = A * wrs + B * wrs2 + (n + 1) * R; wrs2 = wrs; wrs = w;
             w = A * wts + B * wts2 -  u*Ax * ws2; wts2 = wts; wts = w;
           }
@@ -230,22 +226,18 @@ namespace GeographicLib {
       // Sc'[m] = wtc, Ss'[m] = wtc
       if (m) {
         real v, A, B;           // alpha[m], beta[m + 1]
-        switch (norm) {
-        case FULL:
+        if constexpr (norm == FULL) {
           v = root[2] * root[2 * m + 3] / root[m + 1];
           A = cl * v * uq;
           B = - v * root[2 * m + 5] / (root[8] * root[m + 2]) * uq2;
-          break;
-        case SCHMIDT:
+        } else {                  // SCHMIDT
           v = root[2] * root[2 * m + 1] / root[m + 1];
           A = cl * v * uq;
           B = - v * root[2 * m + 3] / (root[8] * root[m + 2]) * uq2;
-          break;
-        default: break;       // To suppress warning message from Visual Studio
         }
         v = A * vc  + B * vc2  +  wc ; vc2  = vc ; vc  = v;
         v = A * vs  + B * vs2  +  ws ; vs2  = vs ; vs  = v;
-        if (gradp) {
+        if constexpr (gradp) {
           // Include the terms Sc[m] * P'[m,m](t) and Ss[m] * P'[m,m](t)
           wtc += m * tu * wc; wts += m * tu * ws;
           v = A * vrc + B * vrc2 +  wrc; vrc2 = vrc; vrc = v;
@@ -257,20 +249,16 @@ namespace GeographicLib {
         }
       } else {
         real A, B, qs;
-        switch (norm) {
-        case FULL:
+        if constexpr (norm == FULL) {
           A = root[3] * uq;       // F[1]/(q*cl) or F[1]/(q*sl)
           B = - root[15]/2 * uq2; // beta[1]/q
-          break;
-        case SCHMIDT:
+        } else {                  // SCHMIDT
           A = uq;
           B = - root[3]/2 * uq2;
-          break;
-        default: break;       // To suppress warning message from Visual Studio
         }
         qs = q / scale();
         vc = qs * (wc + A * (cl * vc + sl * vs ) + B * vc2);
-        if (gradp) {
+        if constexpr (gradp) {
           qs /= r;
           // The components of the gradient in spherical coordinates are
           // r: dV/dr
@@ -283,7 +271,7 @@ namespace GeographicLib {
       }
     }
 
-    if (gradp) {
+    if constexpr (gradp) {
       // Rotate into cartesian (geocentric) coordinates
       gradx = cl * (u * vrc + t * vtc) - sl * vlc;
       grady = sl * (u * vrc + t * vtc) + cl * vlc;
@@ -321,28 +309,24 @@ namespace GeographicLib {
         k[l] = c[l].index(N, m) + 1;
       for (int n = N; n >= m; --n) {             // n = N .. m; l = N - m .. 0
         real w, A, Ax, B, R;    // alpha[l], beta[l + 1]
-        switch (norm) {
-        case FULL:
+        if constexpr (norm == FULL) {
           w = root[2 * n + 1] / (root[n - m + 1] * root[n + m + 1]);
           Ax = q * w * root[2 * n + 3];
           A = t * Ax;
           B = - q2 * root[2 * n + 5] /
             (w * root[n - m + 2] * root[n + m + 2]);
-          break;
-        case SCHMIDT:
+        } else {                // SCHMIDT
           w = root[n - m + 1] * root[n + m + 1];
           Ax = q * (2 * n + 1) / w;
           A = t * Ax;
           B = - q2 * w / (root[n - m + 2] * root[n + m + 2]);
-          break;
-        default: break;       // To suppress warning message from Visual Studio
         }
         R = c[0].Cv(--k[0]);
         for (int l = 1; l < L; ++l)
           R += c[l].Cv(--k[l], n, m, f[l]);
         R *= scale();
         w = A * wc + B * wc2 + R; wc2 = wc; wc = w;
-        if (gradp) {
+        if constexpr (gradp) {
           w = A * wrc + B * wrc2 + (n + 1) * R; wrc2 = wrc; wrc = w;
           w = A * wtc + B * wtc2 -  u*Ax * wc2; wtc2 = wtc; wtc = w;
         }
@@ -352,13 +336,13 @@ namespace GeographicLib {
             R += c[l].Sv(k[l], n, m, f[l]);
           R *= scale();
           w = A * ws + B * ws2 + R; ws2 = ws; ws = w;
-          if (gradp) {
+          if constexpr (gradp) {
             w = A * wrs + B * wrs2 + (n + 1) * R; wrs2 = wrs; wrs = w;
             w = A * wts + B * wts2 -  u*Ax * ws2; wts2 = wts; wts = w;
           }
         }
       }
-      if (!gradp)
+      if constexpr (!gradp)
         circ.SetCoeff(m, wc, ws);
       else {
         // Include the terms Sc[m] * P'[m,m](t) and  Ss[m] * P'[m,m](t)

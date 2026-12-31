@@ -17,6 +17,7 @@
 #include <cctype>
 #include <ctime>
 #include <cstring>
+#include <type_traits>
 
 #if defined(_MSC_VER)
 // Squelch warnings about constant conditional expressions
@@ -363,9 +364,8 @@ namespace GeographicLib {
               ExtT x = bigendp == Math::bigendian ? buffer[j] :
                 Math::swab<ExtT>(buffer[j]);
 #if GEOGRAPHICLIB_PRECISION > 2
-              // typeid doesn't allow if constexpr here
-              if (typeid(ExtT) == typeid(double) &&
-                  typeid(IntT) == typeid(Math::real)) {
+              if constexpr (std::is_same_v<ExtT, double> &&
+                            std::is_same_v<IntT, Math::real>) {
                 // readarray is used to read in coefficient data rapidly.  Thus
                 // 8.3n is stored in its IEEE double representation.  This is
                 // fine is the working precision is double.  However, when
