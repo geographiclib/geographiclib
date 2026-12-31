@@ -7777,11 +7777,6 @@ git repository for GeographicLib</a>.
  - DEFERRED so version 2.8 is bug fix only:
    - Introduce Math::cmplx.
    - Move the Newton solver Trigfun::root to public interface.
-   - Minor improvements to Triaxial::Conformal3
-     - Added const versions of Triaxial::Conformal3::t() and
-       Triaxial::Conformal3::s().  The non-const versions are retained
-       in order not to force a change in the major version of the
-       library.  They will be removed in due course.
    - Changes to EllipticFunction:
      - Minor improvement to EllipticFunction::am functions.
      - EllipticFunction::RF(\e x, \e y, \e z) with one argument zero now
@@ -7849,6 +7844,12 @@ git repository for GeographicLib</a>.
  - <a href="https://geographiclib.sourceforge.io/C++/2.8">Version 2.9</a>
    (released 2027-mm-dd)
    - Use if constecpr where possible.
+   - Minor improvements to Triaxial::Conformal3
+     - Make Triaxial::Conformal3::t() and Triaxial::Conformal3::s() be
+       const functions.
+   - Constructors for SphericalHarmonic, SphericalHarmonic1,
+     SphericalHarmonic2 throw exceptions if \e norm is not one of the
+     allowed values.
 
  - <a href="https://geographiclib.sourceforge.io/C++/2.8">Version 2.8</a>
    (released 2026-12-22)

@@ -78,6 +78,7 @@ namespace GeographicLib {
      *   \e N1 &ge; &minus;1.
      * @exception GeographicErr if any of the vectors of coefficients is not
      *   large enough.
+     * @exception GeographicErr if \e norm is not one of the allowed values.
      *
      * See SphericalHarmonic for the way the coefficients should be stored.
      *
@@ -94,6 +95,8 @@ namespace GeographicLib {
                        real a, unsigned norm = FULL)
       : _a(a)
       , _norm(norm) {
+      if (! (_norm == FULL || _norm == SCHMIDT) )
+        throw GeographicErr("Normalization norm must be FULL or SCHMIDT");
       if (!(N1 <= N))
         throw GeographicErr("N1 cannot be larger that N");
       _c[0] = SphericalEngine::coeff(C, S, N);
@@ -126,6 +129,7 @@ namespace GeographicLib {
      *   &minus;1; \e N &ge; \e N1; \e nmx &ge; \e nmx1; \e mmx &ge; \e mmx1.
      * @exception GeographicErr if any of the vectors of coefficients is not
      *   large enough.
+     * @exception GeographicErr if \e norm is not one of the allowed values.
      *
      * The class stores <i>pointers</i> to the first elements of \e C, \e S, \e
      * C', and \e S'.  These arrays should not be altered or destroyed during
@@ -140,6 +144,8 @@ namespace GeographicLib {
                        real a, unsigned norm = FULL)
       : _a(a)
       , _norm(norm) {
+      if (! (_norm == FULL || _norm == SCHMIDT) )
+        throw GeographicErr("Normalization norm must be FULL or SCHMIDT");
       if (!(nmx1 <= nmx))
         throw GeographicErr("nmx1 cannot be larger that nmx");
       if (!(mmx1 <= mmx))

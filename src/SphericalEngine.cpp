@@ -10,8 +10,8 @@
  V(r, theta, lambda) = sum(n = 0..N) sum(m = 0..n)
    q^(n+1) * (C[n,m] * cos(m*lambda) + S[n,m] * sin(m*lambda)) * P[n,m](t)
 \endverbatim
- * where <tt>t = cos(theta)</tt>, <tt>q = a/r</tt>.  In addition write <tt>u =
- * sin(theta)</tt>.
+ * where <tt>t = cos(theta)</tt>, <tt>q = a/r</tt>.  In addition,
+ * write <tt>u = sin(theta)</tt>.
  *
  * <tt>P[n,m]</tt> is a normalized associated Legendre function of degree
  * <tt>n</tt> and order <tt>m</tt>.  Here the formulas are given for full
@@ -45,9 +45,9 @@
     y[k] = alpha[k] * y[k+1] + beta[k+1] * y[k+2] + c[k]
     S = c[0] * F[0] + y[1] * F[1] + beta[1] * F[0] * y[2]
 \endverbatim
- * \e IF <tt>F[0](x) = 1</tt> and <tt>beta(0,x) = 0</tt>, then <tt>F[1](x) =
- * alpha(0,x)</tt> and we can continue the recursion for <tt>y[k]</tt> until
- * <tt>y[0]</tt>, giving\verbatim
+ * \e IF <tt>F[0](x) = 1</tt> and <tt>beta(0,x) = 0</tt>, then
+ * <tt>F[1](x) = alpha(0,x)</tt> and we can continue the recursion for
+ * <tt>y[k]</tt> until <tt>y[0]</tt>, giving\verbatim
     S = y[0]
 \endverbatim
  *
@@ -66,8 +66,8 @@
    beta[l+1] = - q^2 * sqrt(((n-m+1)*(n+m+1)*(2*n+5))/
                             ((n-m+2)*(n+m+2)*(2*n+1)))
 \endverbatim
- * In this case, <tt>F[0] = 1</tt> and <tt>beta[0] = 0</tt>, so the <tt>Sc[m]
- * = y[0]</tt>.
+ * In this case, <tt>F[0] = 1</tt> and <tt>beta[0] = 0</tt>, so that
+ * <tt>Sc[m] = y[0]</tt>.
  *
  * Evaluating the outer sum\verbatim
  V = sum(m = 0..N) Sc[m] * q^(m+1) * cos(m*lambda) * P[m,m](t)
@@ -113,15 +113,16 @@
  * here <tt>'</tt> denotes differentiation wrt <tt>theta</tt>.\verbatim
    d/dtheta (Sc[m] * P[m,m](t)) = Sc'[m] * P[m,m](t) + Sc[m] * P'[m,m](t)
 \endverbatim
- * Now <tt>P[m,m](t) = const * u^m</tt>, so <tt>P'[m,m](t) = m * t/u *
- * P[m,m](t)</tt>, thus\verbatim
+ * Now <tt>P[m,m](t) = const * u^m</tt>, so
+ * <tt>P'[m,m](t) = m * t/u * P[m,m](t)</tt>, thus\verbatim
    d/dtheta (Sc[m] * P[m,m](t)) = (Sc'[m] + m * t/u * Sc[m]) * P[m,m](t)
 \endverbatim
  * Clenshaw recursion for <tt>Sc[m]</tt> reads\verbatim
     y[k] = alpha[k] * y[k+1] + beta[k+1] * y[k+2] + c[k]
 \endverbatim
- * Substituting <tt>alpha[k] = const * t</tt>, <tt>alpha'[k] = -u/t *
- * alpha[k]</tt>, <tt>beta'[k] = c'[k] = 0</tt> gives\verbatim
+ * Substituting <tt>alpha[k] = const * t</tt>,
+ * <tt>alpha'[k] = -u/t * alpha[k]</tt>,
+ * <tt>beta'[k] = c'[k] = 0</tt> gives\verbatim
     y'[k] = alpha[k] * y'[k+1] + beta[k+1] * y'[k+2] - u/t * alpha[k] * y[k+1]
 \endverbatim
  *

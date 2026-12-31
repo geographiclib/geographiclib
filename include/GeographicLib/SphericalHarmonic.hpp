@@ -141,6 +141,7 @@ namespace GeographicLib {
      * @exception GeographicErr if \e N does not satisfy \e N &ge; &minus;1.
      * @exception GeographicErr if \e C or \e S is not big enough to hold the
      *   coefficients.
+     * @exception GeographicErr if \e norm is not one of the allowed values.
      *
      * The coefficients <i>C</i><sub><i>nm</i></sub> and
      * <i>S</i><sub><i>nm</i></sub> are stored in the one-dimensional vectors
@@ -171,7 +172,11 @@ namespace GeographicLib {
                       int N, real a, unsigned norm = FULL)
       : _a(a)
       , _norm(norm)
-    { _c[0] = SphericalEngine::coeff(C, S, N); }
+    {
+      if (! (_norm == FULL || _norm == SCHMIDT) )
+        throw GeographicErr("Normalization norm must be FULL or SCHMIDT");
+      _c[0] = SphericalEngine::coeff(C, S, N);
+    }
 
     /**
      * Constructor with a subset of coefficients specified.
@@ -192,6 +197,7 @@ namespace GeographicLib {
      *   \e N &ge; \e nmx &ge; \e mmx &ge; &minus;1.
      * @exception GeographicErr if \e C or \e S is not big enough to hold the
      *   coefficients.
+     * @exception GeographicErr if \e norm is not one of the allowed values.
      *
      * The class stores <i>pointers</i> to the first elements of \e C and \e S.
      * These arrays should not be altered or destroyed during the lifetime of a
@@ -203,7 +209,11 @@ namespace GeographicLib {
                       real a, unsigned norm = FULL)
       : _a(a)
       , _norm(norm)
-    { _c[0] = SphericalEngine::coeff(C, S, N, nmx, mmx); }
+    {
+      if (! (_norm == FULL || _norm == SCHMIDT) )
+        throw GeographicErr("Normalization norm must be FULL or SCHMIDT");
+      _c[0] = SphericalEngine::coeff(C, S, N, nmx, mmx);
+    }
 
     /**
      * A default constructor so that the object can be created when the
