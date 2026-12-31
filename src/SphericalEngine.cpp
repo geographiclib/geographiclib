@@ -148,6 +148,119 @@ namespace GeographicLib {
     return sqrttable;
   }
 
+  namespace {
+    using real = Math::real;
+
+    struct Sum {
+      real wc, ws, wrc, wrs, wtc, wts;
+    };
+
+    // Sc[m], Ss[m] and their r and theta derivatives are independent for
+    // different orders m.  Compute one or two columns together so the
+    // compiler can pair the divisions in the inner Clenshaw recurrence.
+    // Column i has order top - i.  Only order 0 lacks sine coefficients,
+    // so always compute that column alone.
+    template<bool gradp, SphericalEngine::normalization norm, int L, int W>
+    void InnerSum(const SphericalEngine::coeff c[], const real f[],
+                  const vector<real>& root, real q, real q2, real t, real u,
+                  real s, int N, int top, Sum out[]) {
+      static_assert(W == 1 || W == 2, "Invalid column count");
+      // k[i][l] walks down column i in coefficient set l.
+      struct {
+        real wc[W], wc2[W], ws[W], ws2[W],
+          wrc[W], wrc2[W], wrs[W], wrs2[W],
+          wtc[W], wtc2[W], wts[W], wts2[W];
+        int k[W][L];
+      } z = {};
+      for (int i = 0; i < W; ++i)
+        for (int l = 0; l < L; ++l)
+          z.k[i][l] = c[l].index(N, top - i) + 1;
+
+      // For l = n - m the two entries wc and wc2 start at y[l+1] and
+      // y[l+2].  After the update wc2 holds y[l+1], as required for
+      // the theta derivative.  The same applies to the sine sum.
+      auto step = [&](int n, int i) {
+        int m = top - i;
+        real w, A, Ax, B, R;    // alpha[l], beta[l + 1]
+        switch (norm) {
+        case SphericalEngine::FULL:
+          w = root[2 * n + 1] / (root[n - m + 1] * root[n + m + 1]);
+          Ax = q * w * root[2 * n + 3];
+          A = t * Ax;
+          B = - q2 * root[2 * n + 5] /
+            (w * root[n - m + 2] * root[n + m + 2]);
+          break;
+        case SphericalEngine::SCHMIDT:
+          w = root[n - m + 1] * root[n + m + 1];
+          Ax = q * (2 * n + 1) / w;
+          A = t * Ax;
+          B = - q2 * w / (root[n - m + 2] * root[n + m + 2]);
+          break;
+        default: break;       // To suppress warning message from Visual Studio
+        }
+        R = c[0].Cv(--z.k[i][0]);
+        bool sine = W == 2 || m;
+        real S = sine ? c[0].Sv(z.k[i][0]) : real(0);
+        for (int l = 1; l < L; ++l) {
+          R += c[l].Cv(--z.k[i][l], n, m, f[l]);
+          if (sine) S += c[l].Sv(z.k[i][l], n, m, f[l]);
+        }
+        R *= s;
+        w = A * z.wc[i] + B * z.wc2[i] + R;
+        z.wc2[i] = z.wc[i]; z.wc[i] = w;
+        if (gradp) {
+          w = A * z.wrc[i] + B * z.wrc2[i] + (n + 1) * R;
+          z.wrc2[i] = z.wrc[i]; z.wrc[i] = w;
+          w = A * z.wtc[i] + B * z.wtc2[i] - u * Ax * z.wc2[i];
+          z.wtc2[i] = z.wtc[i]; z.wtc[i] = w;
+        }
+        if (sine) {
+          R = S * s;
+          w = A * z.ws[i] + B * z.ws2[i] + R;
+          z.ws2[i] = z.ws[i]; z.ws[i] = w;
+          if (gradp) {
+            w = A * z.wrs[i] + B * z.wrs2[i] + (n + 1) * R;
+            z.wrs2[i] = z.wrs[i]; z.wrs[i] = w;
+            w = A * z.wts[i] + B * z.wts2[i] - u * Ax * z.ws2[i];
+            z.wts2[i] = z.wts[i]; z.wts[i] = w;
+          }
+        }
+      };
+      for (int n = N; n >= top; --n)
+        for (int i = 0; i < W; ++i)
+          step(n, i);
+      // Both columns end the loop at n = top.  The second column
+      // still needs its diagonal term n = m = top - 1.
+      if constexpr (W == 2)
+        step(top - 1, 1);
+      for (int i = 0; i < W; ++i)
+        out[i] = {z.wc[i], z.ws[i], z.wrc[i], z.wrs[i], z.wtc[i], z.wts[i]};
+    }
+
+    // Value and Circle consume the sums in descending order.  Pair each
+    // even order with the odd order below it and save the latter for the
+    // next call.  An odd maximum order has no partner above it.
+    template<bool gradp, SphericalEngine::normalization norm, int L>
+    Sum NextSum(const SphericalEngine::coeff c[], const real f[],
+                const vector<real>& root, real q, real q2, real t, real u,
+                real s, int m, Sum sums[]) {
+      int N = c[0].nmx();
+      // With more than one coefficient set, each set can have its own
+      // limits on n and m.  Keep those bounds checks in a single column.
+      if (L == 1 && m > 0) {
+        if (m % 2 == 0) {
+          InnerSum<gradp, norm, L, 2>(c, f, root, q, q2, t, u, s, N, m,
+                                      sums);
+          return sums[0];
+        }
+        if (m < c[0].mmx())
+          return sums[1];
+      }
+      InnerSum<gradp, norm, L, 1>(c, f, root, q, q2, t, u, s, N, m, sums);
+      return sums[0];
+    }
+  }
+
   template<bool gradp, SphericalEngine::normalization norm, int L>
   Math::real SphericalEngine::Value(const coeff c[], const real f[],
                                     real x, real y, real z, real a,
@@ -155,7 +268,7 @@ namespace GeographicLib {
     {
     static_assert(L > 0, "L must be positive");
     static_assert(norm == FULL || norm == SCHMIDT, "Unknown normalization");
-    int N = c[0].nmx(), M = c[0].mmx();
+    int M = c[0].mmx();
 
     real
       p = hypot(x, y),
@@ -177,57 +290,11 @@ namespace GeographicLib {
     real vrc = 0, vrc2 = 0, vrs = 0, vrs2 = 0;   // vr[N + 1], vr[N + 2]
     real vtc = 0, vtc2 = 0, vts = 0, vts2 = 0;   // vt[N + 1], vt[N + 2]
     real vlc = 0, vlc2 = 0, vls = 0, vls2 = 0;   // vl[N + 1], vl[N + 2]
-    int k[L];
     const vector<real>& root( sqrttable() );
-    for (int m = M; m >= 0; --m) {   // m = M .. 0
-      // Initialize inner sum
-      real
-        wc  = 0, wc2  = 0, ws  = 0, ws2  = 0, // w [N - m + 1], w [N - m + 2]
-        wrc = 0, wrc2 = 0, wrs = 0, wrs2 = 0, // wr[N - m + 1], wr[N - m + 2]
-        wtc = 0, wtc2 = 0, wts = 0, wts2 = 0; // wt[N - m + 1], wt[N - m + 2]
-      for (int l = 0; l < L; ++l)
-        k[l] = c[l].index(N, m) + 1;
-      for (int n = N; n >= m; --n) {             // n = N .. m; l = N - m .. 0
-        real w, A, Ax, B, R;    // alpha[l], beta[l + 1]
-        switch (norm) {
-        case FULL:
-          w = root[2 * n + 1] / (root[n - m + 1] * root[n + m + 1]);
-          Ax = q * w * root[2 * n + 3];
-          A = t * Ax;
-          B = - q2 * root[2 * n + 5] /
-            (w * root[n - m + 2] * root[n + m + 2]);
-          break;
-        case SCHMIDT:
-          w = root[n - m + 1] * root[n + m + 1];
-          Ax = q * (2 * n + 1) / w;
-          A = t * Ax;
-          B = - q2 * w / (root[n - m + 2] * root[n + m + 2]);
-          break;
-        default: break;       // To suppress warning message from Visual Studio
-        }
-        R = c[0].Cv(--k[0]);
-        for (int l = 1; l < L; ++l)
-          R += c[l].Cv(--k[l], n, m, f[l]);
-        R *= scale();
-        w = A * wc + B * wc2 + R; wc2 = wc; wc = w;
-        if (gradp) {
-          w = A * wrc + B * wrc2 + (n + 1) * R; wrc2 = wrc; wrc = w;
-          w = A * wtc + B * wtc2 -  u*Ax * wc2; wtc2 = wtc; wtc = w;
-        }
-        if (m) {
-          R = c[0].Sv(k[0]);
-          for (int l = 1; l < L; ++l)
-            R += c[l].Sv(k[l], n, m, f[l]);
-          R *= scale();
-          w = A * ws + B * ws2 + R; ws2 = ws; ws = w;
-          if (gradp) {
-            w = A * wrs + B * wrs2 + (n + 1) * R; wrs2 = wrs; wrs = w;
-            w = A * wts + B * wts2 -  u*Ax * ws2; wts2 = wts; wts = w;
-          }
-        }
-      }
-      // Now Sc[m] = wc, Ss[m] = ws
-      // Sc'[m] = wtc, Ss'[m] = wtc
+    Sum sums[2];
+    for (int m = M; m >= 0; --m) {
+      auto [wc, ws, wrc, wrs, wtc, wts] =
+        NextSum<gradp, norm, L>(c, f, root, q, q2, t, u, scale(), m, sums);
       if (m) {
         real v, A, B;           // alpha[m], beta[m + 1]
         switch (norm) {
@@ -298,7 +365,7 @@ namespace GeographicLib {
 
     static_assert(L > 0, "L must be positive");
     static_assert(norm == FULL || norm == SCHMIDT, "Unknown normalization");
-    int N = c[0].nmx(), M = c[0].mmx();
+    int M = c[0].mmx();
 
     real
       r = hypot(z, p),
@@ -309,55 +376,11 @@ namespace GeographicLib {
       q2 = Math::sq(q),
       tu = t / u;
     CircularEngine circ(M, gradp, norm, a, r, u, t);
-    int k[L];
     const vector<real>& root( sqrttable() );
-    for (int m = M; m >= 0; --m) {   // m = M .. 0
-      // Initialize inner sum
-      real
-        wc  = 0, wc2  = 0, ws  = 0, ws2  = 0, // w [N - m + 1], w [N - m + 2]
-        wrc = 0, wrc2 = 0, wrs = 0, wrs2 = 0, // wr[N - m + 1], wr[N - m + 2]
-        wtc = 0, wtc2 = 0, wts = 0, wts2 = 0; // wt[N - m + 1], wt[N - m + 2]
-      for (int l = 0; l < L; ++l)
-        k[l] = c[l].index(N, m) + 1;
-      for (int n = N; n >= m; --n) {             // n = N .. m; l = N - m .. 0
-        real w, A, Ax, B, R;    // alpha[l], beta[l + 1]
-        switch (norm) {
-        case FULL:
-          w = root[2 * n + 1] / (root[n - m + 1] * root[n + m + 1]);
-          Ax = q * w * root[2 * n + 3];
-          A = t * Ax;
-          B = - q2 * root[2 * n + 5] /
-            (w * root[n - m + 2] * root[n + m + 2]);
-          break;
-        case SCHMIDT:
-          w = root[n - m + 1] * root[n + m + 1];
-          Ax = q * (2 * n + 1) / w;
-          A = t * Ax;
-          B = - q2 * w / (root[n - m + 2] * root[n + m + 2]);
-          break;
-        default: break;       // To suppress warning message from Visual Studio
-        }
-        R = c[0].Cv(--k[0]);
-        for (int l = 1; l < L; ++l)
-          R += c[l].Cv(--k[l], n, m, f[l]);
-        R *= scale();
-        w = A * wc + B * wc2 + R; wc2 = wc; wc = w;
-        if (gradp) {
-          w = A * wrc + B * wrc2 + (n + 1) * R; wrc2 = wrc; wrc = w;
-          w = A * wtc + B * wtc2 -  u*Ax * wc2; wtc2 = wtc; wtc = w;
-        }
-        if (m) {
-          R = c[0].Sv(k[0]);
-          for (int l = 1; l < L; ++l)
-            R += c[l].Sv(k[l], n, m, f[l]);
-          R *= scale();
-          w = A * ws + B * ws2 + R; ws2 = ws; ws = w;
-          if (gradp) {
-            w = A * wrs + B * wrs2 + (n + 1) * R; wrs2 = wrs; wrs = w;
-            w = A * wts + B * wts2 -  u*Ax * ws2; wts2 = wts; wts = w;
-          }
-        }
-      }
+    Sum sums[2];
+    for (int m = M; m >= 0; --m) {
+      auto [wc, ws, wrc, wrs, wtc, wts] =
+        NextSum<gradp, norm, L>(c, f, root, q, q2, t, u, scale(), m, sums);
       if (!gradp)
         circ.SetCoeff(m, wc, ws);
       else {
