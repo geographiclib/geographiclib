@@ -148,8 +148,33 @@ namespace GeographicLib {
     return sqrttable;
   }
 
+  // Helpers for the inner sums Sc[m] and Ss[m] (see the notes at the top of
+  // this file).  For a fixed order m, the inner sum is a Clenshaw recurrence
+  // that runs down the column n = N .. m.  Each step depends on the previous
+  // two steps and contains two divisions, so a single column is one long
+  // serial chain.  Different orders are independent of each other, though, so
+  // InnerSumBatch runs W adjacent columns side by side.  This gives the
+  // compiler W independent chains to interleave or vectorize.
+  //
+  // Notation shared by these helpers:
+  //   r[j] = sqrt(j), from sqrttable.  The square roots in alpha[l] and
+  //     beta[l+1] are entries such as r[2*n+1].
+  //   A = alpha[l], B = beta[l+1], Ax = A/t, mq2 = -q^2, s = scale().
+  //   (wc, wc2) = (y[l], y[l+1]) for Sc[m], and (ws, ws2) is the same pair
+  //     for Ss[m].  wr* and wt* are the r and theta derivatives of these.
+  //   k[l] is the one-dimensional index into c[l] for (n, m).  Coefficients
+  //     are stored column by column, so for fixed m, k[l] decreases by one
+  //     per step as n decreases.
+  //
+  // The results must match the original single-order loop bit for bit.  Do
+  // not reorder or regroup the floating-point operations, and keep the
+  // additions into R in the same order.
   namespace {
 
+    // One Clenshaw step at degree n for order m.  This is the body of the
+    // original "for (int n = N; n >= m; --n)" loop.  Let l = n - m.  On
+    // entry the w* variables hold y[l+1] and y[l+2].  On exit they hold y[l]
+    // and y[l+1].
     template<bool gradp, SphericalEngine::normalization norm, int L>
     inline void InnerStepScalar(const SphericalEngine::coeff c[],
                                 const Math::real f[],
@@ -198,6 +223,9 @@ namespace GeographicLib {
       }
     }
 
+    // The whole inner sum for one order m: start from y[N-m+1] = y[N-m+2] = 0
+    // and step n = N .. m.  The outputs are Sc[m], Ss[m] and their
+    // derivatives, exactly as the original loop left them in wc, ws, etc.
     template<bool gradp, SphericalEngine::normalization norm, int L>
     void InnerSumScalar(const SphericalEngine::coeff c[],
                         const Math::real f[],
@@ -229,13 +257,21 @@ namespace GeographicLib {
       }
     }
 
-    // Evaluate W consecutive orders m, m - 1, ..., m - W + 1 (all >= 1) in
-    // lockstep over their shared degree range n = N .. m, then finish the
-    // triangular tail (n = m - 1 .. m - i) for i = 1 .. W - 1.  Every order
-    // executes the exact same sequence of floating-point operations as the
-    // single-order Clenshaw recurrence, while exposing W-way data parallelism
-    // across independent orders so compilers can auto-vectorize the divisions
-    // and recurrences without loop-carried stalls.
+    // The inner sums for the W orders m, m - 1, ..., m - W + 1.  The caller
+    // passes m >= W, so every order is at least 1 and has a sine part.
+    //
+    // Lane i (0 <= i < W) holds order mi = m - i.  The column for order mi
+    // runs n = N .. mi, so all lanes share n = N .. m, and lane i then needs
+    // i more steps, n = m - 1 .. mi.  The work is done in two phases:
+    //
+    //   1. Shared phase: n = N .. m with all W lanes in lockstep.
+    //   2. Triangular tail: for lane i = 1 .. W - 1, run InnerStepScalar for
+    //      n = m - 1 .. mi, continuing from the lane's state after phase 1.
+    //      Lane 0 has no tail.  The tail has W*(W-1)/2 steps in all.
+    //
+    // Each lane does the same floating-point operations, in the same order,
+    // as InnerSumScalar would for its order, so the results agree bit for
+    // bit.  The outputs are indexed by lane: wc_out[i] = Sc[m - i], etc.
     template<bool gradp, SphericalEngine::normalization norm, int L, int W>
     void InnerSumBatch(const SphericalEngine::coeff c[],
                        const Math::real f[],
@@ -250,7 +286,16 @@ namespace GeographicLib {
       real wc[W], wc2[W], ws[W], ws2[W];
       real wrc[W], wrc2[W], wrs[W], wrs2[W];
       real wtc[W], wtc2[W], wts[W], wts2[W];
-      int k[W][L];
+      int k[W][L];              // k[i][l]: index into c[l] for lane i
+      // The divisor of B at step n is r[n - mi + 2] * r[n + mi + 2], and
+      // these are the same square roots that step n + 1 used as
+      // r[(n+1) - mi + 1] and r[(n+1) + mi + 1].  So each step passes its
+      // values on to the next one instead of reloading them.
+      // Invariant at the top of the step for degree n, for each lane i:
+      //   prev_nm[i] = r[n - mi + 2],  prev_np[i] = r[n + mi + 2],
+      //   prev_d[i]  = prev_nm[i] * prev_np[i]   (SCHMIDT only).
+      // For SCHMIDT, prev_d[i] is the value of w from step n + 1, which the
+      // original code recomputed as the divisor of B.
       real prev_nm[W], prev_np[W], prev_d[W];
       for (int i = 0; i < W; ++i) {
         wc[i] = wc2[i] = ws[i] = ws2[i] = 0;
@@ -266,6 +311,14 @@ namespace GeographicLib {
           prev_d[i] = prev_nm[i] * prev_np[i];
       }
 
+      // Here "tail" means the extra coefficient sets c[1] .. c[L-1], not the
+      // triangular tail.  Those sets often have a smaller mmx() than c[0].
+      // For example, GravityModel's disturbing potential adds a zonal set
+      // with mmx() = 0.
+      // If every lane's order exceeds c[l].mmx() for all l >= 1, then every
+      // c[l].Cv(k, n, mi, f) call in the shared phase would return 0.  In
+      // that case the shared phase skips those calls (TAIL = false) and
+      // instead moves k[i][l] past the column afterwards.
       bool tail_active = false;
       if constexpr (L > 1) {
         for (int l = 1; l < L; ++l)
@@ -277,8 +330,14 @@ namespace GeographicLib {
         constexpr bool TAIL = decltype(has_tail)::value;
         for (int n = N; n >= m; --n) {
           real cur_nm[W], cur_np[W], Rc[W], Rs[W];
+          // With mi = m - i:
+          //   cur_nm[i] = r_nm1[i]  = r[n - mi + 1],
+          //   cur_np[i] = r_np1[-i] = r[n + mi + 1].
+          // The lanes read consecutive entries of r, in opposite directions.
           const real* r_nm1 = r + (n - m + 1);
           const real* r_np1 = r + (n + m + 1);
+          // R for each lane.  This is the same as InnerStepScalar, except
+          // that mi >= 1 always, so the sine part is never skipped.
           for (int i = 0; i < W; ++i) {
             cur_nm[i] = r_nm1[i];
             cur_np[i] = r_np1[-i];
@@ -293,13 +352,23 @@ namespace GeographicLib {
                 rs += c[l].Sv(kil, n, mi, f[l]);
               }
             } else if constexpr (L > 1) {
-              // Preserve +0/-0 sign semantics of adding 0 for inactive terms
+              // The skipped calls would each have added 0, and -0 + 0 is +0.
+              // Add one 0 to keep the sign of a zero sum the same.  Adding
+              // more zeros would change nothing further.
               rc += real(0);
               rs += real(0);
             }
             Rc[i] = rc * s;
             Rs[i] = rs * s;
           }
+          // A = alpha[l], B = beta[l+1] and uAx = u * A/t for each lane.  The
+          // grouping matches InnerStepScalar exactly:
+          //   FULL:    w = r[2n+1] / (r[n-mi+1] * r[n+mi+1])
+          //            B = (-q^2 * r[2n+5]) / ((w * r[n-mi+2]) * r[n+mi+2])
+          //   SCHMIDT: w = r[n-mi+1] * r[n+mi+1]
+          //            B = (-q^2 * w) / (r[n-mi+2] * r[n+mi+2])
+          // The FULL case is split into short loops so that the two
+          // divisions of all W lanes can be issued together.
           real A[W], B[W], uAx[W];
           if constexpr (norm == SphericalEngine::FULL) {
             real r2n1 = r[2 * n + 1];
@@ -333,6 +402,9 @@ namespace GeographicLib {
               prev_d[i] = w;
             }
           }
+          // The Clenshaw update.  The theta derivative uses wc2[i] after
+          // wc2[i] has been set to the old wc[i], i.e., y[l+1].  This is the
+          // same order as in InnerStepScalar.
           real np1 = 0;
           if constexpr (gradp) np1 = real(n + 1);
           for (int i = 0; i < W; ++i) {
@@ -358,6 +430,9 @@ namespace GeographicLib {
         run_shared(std::true_type{});
       else {
         run_shared(std::false_type{});
+        // The shared phase did not decrement k[i][l] for l >= 1.  Move each
+        // index down by the N - m + 1 steps it skipped, so the triangular
+        // tail starts at the right entry.
         if constexpr (L > 1) {
           int done = N - m + 1;
           for (int i = 0; i < W; ++i)
@@ -366,6 +441,8 @@ namespace GeographicLib {
         }
       }
 
+      // Triangular tail: lane i continues its own column for n = m - 1 .. mi
+      // with the scalar step, using its own w* state and indices k[i].
       for (int i = 1; i < W; ++i) {
         int mi = m - i;
         for (int n = m - 1; n >= mi; --n)
@@ -421,6 +498,10 @@ namespace GeographicLib {
     const vector<real>& root( sqrttable() );
     const real* rdata = root.data();
 
+    // One step of the outer Clenshaw sum over m, given the inner sums for
+    // order m.  This is the code that followed the inner loop in the original
+    // version.  The outer sum is itself a recurrence, so this must be called
+    // once for each m = M .. 0, in that order.
     auto accum_outer = [&](int m, real wc, real ws,
                            real wrc, real wrs, real wtc, real wts) {
       // Now Sc[m] = wc, Ss[m] = ws
@@ -479,6 +560,17 @@ namespace GeographicLib {
       accum_outer(m, wc, ws, wrc, wrs, wtc, wts);
     };
 
+    // Visit the orders m = M .. 0 in three phases:
+    //   1. Orders with N - m < W - 1 are done one at a time.  Their columns
+    //      are shorter than the triangular tail of a batch, so batching them
+    //      gains little.  This is a cost choice.  InnerSumBatch would also
+    //      give the right results for them.
+    //   2. While m >= W, do the W orders m .. m - W + 1 in one InnerSumBatch.
+    //      The condition m >= W keeps every batched order >= 1, so the m = 0
+    //      special case in the outer sum is never batched.
+    //   3. The remaining orders (fewer than W, down to 0) one at a time.
+    // The batch results are passed to accum_outer in decreasing order, so the
+    // outer sum sees the same sequence as in the original loop.
     static constexpr int W = 4;
     int m = M;
     for (; m >= 0 && N - m < W - 1; --m)
@@ -542,6 +634,8 @@ namespace GeographicLib {
       set_circ(m, wc, ws, wrc, wrs, wtc, wts);
     };
 
+    // The same three phases as in Value.  Here each order's results are only
+    // stored in circ, so the order of the calls does not affect the results.
     static constexpr int W = 4;
     int m = M;
     for (; m >= 0 && N - m < W - 1; --m)
