@@ -270,6 +270,45 @@ namespace GeographicLib {
     // The conjecture is that whenever two geodesic segments intersect, the
     // intersection is the one that is closest to the midpoints of segments.
     // If this is proven, set conjectureproved to true.
+    //
+    // The conjecture is demonstably FALSE for a sufficiently oblate ellipsoid.
+    // Here is a counterexample from that-github-user
+    //   https://doi.org/10.5281/zenodo.25857906
+    //   https://github.com/that-github-user/dromic/tree/main/paper/lean
+    // #! /bin/sh
+    // ell="-E -e 1e7 -3/2"   # A prolate ellipsoid
+    // pos1="15 0"
+    // azi1a=120
+    // AZI1B=-70
+    // s12a=3.9e7
+    // s12b=2.65e7
+    // pos2a=`echo $pos1 $azi1a $s12a | tools/GeodSolve $ell -p 9 |
+    //   cut -f1,2 -d' '`
+    // pos2b=`echo $pos1 $azi1b $s12b | tools/GeodSolve $ell -p 9 |
+    //   cut -f1,2 -d' '`
+    // echo Segment A = $pos1 $pos2a
+    // echo Segment B = $pos1 $pos2b
+    // # "Closest" intersection at distance
+    // s13a=2.0340625816227835e7
+    // s13b=4.3760907675272755e7
+    // pos3a=`echo $pos1 $azi1a $s13a | tools/GeodSolve $ell -p 8 |
+    //   cut -f1,2 -d' '`
+    // pos3b=`echo $pos1 $azi1b $s13b | tools/GeodSolve $ell -p 8 |
+    //   cut -f1,2 -d' '`
+    // echo Closest intersection point $pos3a $pos3b
+    // exit
+
+    // Segment A = 15 0 -11.30978907934107 179.13518568854716
+    // Segment B = 15 0 11.21916467723554 -179.28565767944665
+
+    // True intersection at distance [0,0] at coordinates 15 0
+    //   L1 distance to midpoint = 3.275e7
+
+    // Closest intersection
+    //   at distance [2.0340625816227835e7,4.3760907675272755e7]
+    //   at coordinates 1.0872732744239 96.6401080056765
+    //   L1 distance to midpoint = 3.135153e7
+
     const bool conjectureproved = false;
     real sx = lineX.Distance(), sy = lineY.Distance();
     // p0 is center of [sx,sy] rectangle, q is intersection closest to p0

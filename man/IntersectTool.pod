@@ -55,7 +55,7 @@ location of the closest intersection I<x> I<y> I<c> on standard output.
 =item 2.
 
 With the B<-n> option, B<IntersectTool> accepts lines on the standard
-input containing I<latX> I<lonX> I<aziX> I<aziY> I<aziY>, specifying a
+input containing I<latX> I<lonX> I<aziX> I<aziY>, specifying a
 point where two geodesic lines I<X> and I<Y> intersect, and prints the
 location of the next closest intersection I<x> I<y> I<c> on standard
 output.

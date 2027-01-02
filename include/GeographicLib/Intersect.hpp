@@ -214,7 +214,7 @@ namespace GeographicLib {
      *
      * @param[in] geod a Geodesic object.  This sets the parameters \e a and \e
      *   f for the ellipsoid.
-     * @exception GeographicErr if the eccentricity of the elliposdoid is too
+     * @exception GeographicErr if the eccentricity of the ellipsoid is too
      *   large.
      *
      * \note This class has been validated for -1/4 &le; \e f &le; 1/5.  It may
@@ -536,14 +536,17 @@ namespace GeographicLib {
      **********************************************************************/
     long long NumCorner() const { return _cnt3; }
     /**
-     * @return the number of times a corner point is returned by
-     *   Intersect::Segment.
+     * @return the number of times an intersection near corner point is
+     *   returned by Intersect::Segment.
      *
      * This counter is set to zero by the constructor.
      *
      * \note A conjecture is that a corner point never results in an
      * intersection that overrides the intersection closest to the midpoints of
-     * the segments; i.e., NumCorner() always returns 0.
+     * the segments; i.e., NumOverride() always returns 0.  This conjecture is
+     * false for sufficiently prolate ellipsoid.  A counter example is given by
+     * that-github-user https://doi.org/10.5281/zenodo.25857906.  However such
+     * prolate ellipsoids are disallowed by the constructor for this class.
      *
      * \warning The counter is a mutable variable and so is not thread safe.
      **********************************************************************/
